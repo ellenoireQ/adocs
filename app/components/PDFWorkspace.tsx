@@ -7,6 +7,7 @@ import PDFUploader from './pdf/PDFUploader';
 import PDFViewer from './pdf/PDFViewer';
 import PDFToolbar from './pdf/PDFToolbar';
 import UnifiedToolbar from './pdf/UnifiedToolbar';
+import PDFInspectorPanel from './pdf/inspector/PDFInspectorPanel';
 
 export default function PDFWorkspace() {
   const { 
@@ -26,6 +27,7 @@ export default function PDFWorkspace() {
   } = usePDF();
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
 
   const handleFileSelect = async (file: File) => {
     try {
@@ -41,6 +43,10 @@ export default function PDFWorkspace() {
 
   const toggleSidebar = () => {
     setSidebarOpen((prev) => !prev);
+  };
+
+  const toggleInspector = () => {
+    setInspectorOpen((prev) => !prev);
   };
 
   return (
@@ -85,7 +91,7 @@ export default function PDFWorkspace() {
           {/* Unified Toolbar - only show when document is loaded */}
           {document && (
             <Box sx={{ flexShrink: 0, px: 2, py: 1, zIndex: 10 }}>
-              <UnifiedToolbar />
+              <UnifiedToolbar onToggleInspector={toggleInspector} inspectorOpen={inspectorOpen} />
             </Box>
           )}
 
@@ -98,6 +104,9 @@ export default function PDFWorkspace() {
             position: 'relative',
           }}>
             <PDFViewer sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar} />
+            
+            {/* Inspector Panel */}
+            <PDFInspectorPanel open={inspectorOpen} onClose={() => setInspectorOpen(false)} />
           </Box>
         </Box>
       )}

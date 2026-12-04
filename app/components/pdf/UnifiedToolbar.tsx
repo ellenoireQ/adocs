@@ -32,6 +32,8 @@ import {
   Draw as SignatureIcon,
   SaveAlt,
   Undo,
+  // Inspector
+  Info as InfoIcon,
 } from '@mui/icons-material';
 import { useState, useRef } from 'react';
 import { useAnnotations } from '../../context/AnnotationContext';
@@ -39,7 +41,12 @@ import { usePDFEditor } from '../../context/PDFEditorContext';
 import { usePDF } from '../../context/PDFContext';
 import { AnnotationType, AnnotationColor, ANNOTATION_COLORS } from '../../types/annotation.types';
 
-export default function UnifiedToolbar() {
+interface UnifiedToolbarProps {
+  onToggleInspector?: () => void;
+  inspectorOpen?: boolean;
+}
+
+export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: UnifiedToolbarProps) {
   // Annotation context
   const {
     currentTool,
@@ -418,6 +425,19 @@ export default function UnifiedToolbar() {
       </Tooltip>
 
       <Box sx={{ flexGrow: 1 }} />
+
+      {/* Inspector toggle */}
+      <Tooltip title="Toggle Inspector">
+        <IconButton
+          size="small"
+          onClick={onToggleInspector}
+          color={inspectorOpen ? 'primary' : 'default'}
+        >
+          <InfoIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+
+      <Divider orientation="vertical" flexItem sx={{ height: 32, alignSelf: 'center' }} />
 
       {/* Export actions */}
       <Button

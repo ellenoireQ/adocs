@@ -3,6 +3,7 @@ import PDFWorkspace from './components/PDFWorkspace';
 import { PDFProvider } from './context/PDFContext';
 import { AnnotationProvider } from './context/AnnotationContext';
 import { PDFEditorProvider } from './context/PDFEditorContext';
+import { PDFInspectorProvider } from './context/PDFInspectorContext';
 
 export default function Home() {
   return (
@@ -10,7 +11,9 @@ export default function Home() {
       <PDFProvider>
         <AnnotationProvider>
           <PDFEditorProvider>
-            <PDFWorkspace />
+            <PDFInspectorProvider>
+              <PDFWorkspace />
+            </PDFInspectorProvider>
           </PDFEditorProvider>
         </AnnotationProvider>
       </PDFProvider>
