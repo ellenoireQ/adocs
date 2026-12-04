@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Box,
   Typography,
@@ -25,6 +25,7 @@ import { usePDFInspector } from '@/app/context/PDFInspectorContext';
 
 export default function DimensionsPanel() {
   const { document, currentPage } = usePDF();
+  const requestedAllDimensionsDocument = useRef<typeof document>(null);
   const { 
     currentPageDimensions, 
     allPageDimensions,
@@ -45,11 +46,13 @@ export default function DimensionsPanel() {
   useEffect(() => {
     if (
       document &&
+      requestedAllDimensionsDocument.current !== document &&
       allPageDimensions.length === 0 &&
       !isLoading &&
       !apiInspection &&
       apiInspectionStatus !== 'loading'
     ) {
+      requestedAllDimensionsDocument.current = document;
       extractAllPageDimensions(document.proxy);
     }
   }, [

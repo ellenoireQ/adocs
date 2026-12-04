@@ -1,6 +1,6 @@
 # PaperMind - Progress Tracking
 
-**Status terakhir diperbarui**: 4 Desember 2026 - 3:40 PM WIB
+**Status terakhir diperbarui**: 4 Desember 2026 - 8:00 PM WIB
 
 **Current Status**: ✅ Phase 1-5 COMPLETE + Performance/UX; 🔄 Python API integrated with web  
 **Frontend Dev Server**: http://localhost:3000  
@@ -11,6 +11,7 @@
 - 📜 Continuous scroll view untuk better UX!
 - 🐍 FastAPI + PyMuPDF backend foundation untuk PDF inspection!
 - 🔗 Web inspector menggunakan backend Python untuk metadata, dimensi, dan statistik PDF!
+- 🏠 Homepage mengarah ke dashboard dengan pilihan workspace, inspeksi, dan konversi!
 
 ---
 
@@ -873,4 +874,10 @@ papermind/
 - [x] Ganti layar awal menjadi dropzone PDF yang lebih ringkas dan beri label aksesibel pada toggle tema.
 - [x] Bentuk layar awal sebagai pengantar workspace dengan kemampuan produk nyata dan dropzone interaktif; rapikan lembar halaman, thumbnail, dan inspector.
 - [x] Satukan navigasi, zoom, aksi dokumen, dan alat anotasi dalam satu ribbon responsif dengan grup yang konsisten.
+
+### 2026-12-04: Homepage, Dashboard, and Toolbar Actions
+- **Navigation**: Homepage starts the flow at the dashboard, with separate cards for the PDF workspace, inspection, and Word conversion.
+- **Toolbar**: Convert to Word, export annotations, and export PDF use icon controls with tooltips and accessible names.
+- **Runtime fixes**: Keep virtualized thumbnail item rendering stable and prevent inspector auto-extraction from retrying indefinitely after empty or failed results.
+- **Validation**: Focused ESLint passed with one existing unused-variable warning. The production bundle compiles; TypeScript checking remains blocked by existing MUI prop, annotation-union, and PDF `BlobPart` type errors.
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Box,
   Typography,
@@ -23,6 +23,7 @@ import { usePDFInspector } from '@/app/context/PDFInspectorContext';
 
 export default function MetadataPanel() {
   const { document } = usePDF();
+  const requestedDocument = useRef<typeof document>(null);
   const {
     metadata,
     isLoading,
@@ -35,11 +36,13 @@ export default function MetadataPanel() {
   useEffect(() => {
     if (
       document &&
+      requestedDocument.current !== document &&
       !metadata &&
       !isLoading &&
       !apiInspection &&
       apiInspectionStatus !== 'loading'
     ) {
+      requestedDocument.current = document;
       extractMetadata(document.proxy, document.fileName, document.fileSize);
     }
   }, [document, metadata, isLoading, apiInspection, apiInspectionStatus, extractMetadata]);

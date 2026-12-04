@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Box,
   Typography,
@@ -59,6 +59,7 @@ function StatCard({
 
 export default function StatisticsPanel() {
   const { document } = usePDF();
+  const requestedDocument = useRef<typeof document>(null);
   const {
     statistics,
     isLoading,
@@ -72,11 +73,13 @@ export default function StatisticsPanel() {
   useEffect(() => {
     if (
       document &&
+      requestedDocument.current !== document &&
       !statistics &&
       !isLoading &&
       !apiInspection &&
       apiInspectionStatus !== 'loading'
     ) {
+      requestedDocument.current = document;
       calculateStatistics(document.proxy);
     }
   }, [

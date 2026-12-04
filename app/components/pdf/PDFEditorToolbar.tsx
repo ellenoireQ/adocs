@@ -7,7 +7,7 @@ import {
   Tooltip,
   Divider,
   Badge,
-  Button,
+  CircularProgress,
 } from '@mui/material';
 import {
   Delete,
@@ -228,21 +228,24 @@ export default function PDFEditorToolbar() {
       <Box sx={{ flexGrow: 1 }} />
 
       {/* Export */}
-      <Badge
-        variant="dot"
-        color="error"
-        invisible={!hasUnsavedChanges}
-      >
-        <Button
-          variant="contained"
-          size="small"
-          startIcon={<SaveAlt />}
-          onClick={handleExport}
-          disabled={isExporting || !hasUnsavedChanges}
-        >
-          {isExporting ? 'Exporting...' : 'Export PDF'}
-        </Button>
-      </Badge>
+      <Tooltip title={isExporting ? 'Exporting PDF' : 'Export PDF'}>
+        <span>
+          <Badge
+            variant="dot"
+            color="error"
+            invisible={!hasUnsavedChanges}
+          >
+            <IconButton
+              size="small"
+              onClick={handleExport}
+              disabled={isExporting || !hasUnsavedChanges}
+              aria-label={isExporting ? 'Exporting PDF' : 'Export PDF'}
+            >
+              {isExporting ? <CircularProgress size={18} /> : <SaveAlt fontSize="small" />}
+            </IconButton>
+          </Badge>
+        </span>
+      </Tooltip>
     </Paper>
   );
 }

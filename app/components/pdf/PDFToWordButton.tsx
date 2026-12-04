@@ -1,8 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { Alert, Button, Snackbar, Tooltip } from '@mui/material';
-import { FileText } from 'lucide-react';
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  IconButton,
+  Snackbar,
+  Tooltip,
+} from '@mui/material';
+import { DescriptionOutlined } from '@mui/icons-material';
 import { usePDF } from '../../context/PDFContext';
 import { convertPDFToWordWithAPI } from '../../lib/pdf-api';
 
@@ -18,6 +25,7 @@ export default function PDFToWordButton({
   const { document } = usePDF();
   const [isConverting, setIsConverting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const actionLabel = isConverting ? 'Converting PDF to Word' : 'Convert PDF to Word';
 
   const handleConvert = async () => {
     if (!document?.file) {
@@ -46,20 +54,39 @@ export default function PDFToWordButton({
 
   return (
     <>
-      <Tooltip title="Convert text and images to a Word document">
-        <span>
-          <Button
-            variant={prominent ? 'contained' : 'outlined'}
-            size={prominent ? 'large' : 'small'}
-            startIcon={<FileText size={18} aria-hidden="true" />}
-            onClick={handleConvert}
-            disabled={!document?.file || isConverting}
-            sx={{ px: prominent ? 2.5 : 1.25, minHeight: prominent ? 48 : undefined }}
-          >
-            {isConverting ? 'Converting…' : 'Convert to Word'}
-          </Button>
-        </span>
-      </Tooltip>
+      {prominent ? (
+        <Tooltip title="Convert text and images to a Word document">
+          <span>
+            <Button
+              variant="contained"
+              size="large"
+              startIcon={<DescriptionOutlined fontSize="small" />}
+              onClick={handleConvert}
+              disabled={!document?.file || isConverting}
+              sx={{ px: 2.5, minHeight: 48 }}
+            >
+              {isConverting ? 'Converting…' : 'Convert to Word'}
+            </Button>
+          </span>
+        </Tooltip>
+      ) : (
+        <Tooltip title={actionLabel}>
+          <span>
+            <IconButton
+              size="small"
+              onClick={handleConvert}
+              disabled={!document?.file || isConverting}
+              aria-label={actionLabel}
+            >
+              {isConverting ? (
+                <CircularProgress size={18} aria-label="Converting PDF to Word" />
+              ) : (
+                <DescriptionOutlined fontSize="small" />
+              )}
+            </IconButton>
+          </span>
+        </Tooltip>
+      )}
 
       <Snackbar
         open={error !== null}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Box,
   Typography,
@@ -26,10 +26,17 @@ import { usePDFInspector } from '@/app/context/PDFInspectorContext';
 
 export default function FontsPanel() {
   const { document } = usePDF();
+  const requestedDocument = useRef<typeof document>(null);
   const { fonts, isLoading, error, extractFonts } = usePDFInspector();
 
   useEffect(() => {
-    if (document && fonts.length === 0 && !isLoading) {
+    if (
+      document &&
+      requestedDocument.current !== document &&
+      fonts.length === 0 &&
+      !isLoading
+    ) {
+      requestedDocument.current = document;
       extractFonts(document.proxy);
     }
   }, [document, fonts.length, isLoading, extractFonts]);

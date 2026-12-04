@@ -10,7 +10,6 @@ import {
   Tooltip,
   IconButton,
   Badge,
-  Button,
 } from '@mui/material';
 import {
   // Annotation tools
@@ -38,6 +37,7 @@ import {
   Search,
   Help,
   Close,
+  FileDownloadOutlined,
   // Inspector
   Info as InfoIcon,
 } from '@mui/icons-material';
@@ -558,31 +558,34 @@ export default function UnifiedToolbar({
       {/* Export actions */}
       <PDFToWordButton />
 
-      <Button
-        variant="outlined"
-        size="small"
-        onClick={handleExportAnnotations}
-        sx={{ px: 1.25 }}
-      >
-        Export Annotations
-      </Button>
-
-      <Badge
-        variant="dot"
-        color="error"
-        invisible={!hasUnsavedChanges}
-      >
-        <Button
-          variant="contained"
+      <Tooltip title="Export annotations">
+        <IconButton
           size="small"
-          startIcon={<SaveAlt />}
-          onClick={handleExportPDF}
-          disabled={isExporting || !hasUnsavedChanges}
-          sx={{ px: 1.5 }}
+          onClick={handleExportAnnotations}
+          aria-label="Export annotations"
         >
-          {isExporting ? 'Exporting...' : 'Export PDF'}
-        </Button>
-      </Badge>
+          <FileDownloadOutlined fontSize="small" />
+        </IconButton>
+      </Tooltip>
+
+      <Tooltip title={isExporting ? 'Exporting PDF' : 'Export PDF'}>
+        <span>
+          <Badge
+            variant="dot"
+            color="error"
+            invisible={!hasUnsavedChanges}
+          >
+            <IconButton
+              size="small"
+              onClick={handleExportPDF}
+              disabled={isExporting || !hasUnsavedChanges}
+              aria-label={isExporting ? 'Exporting PDF' : 'Export PDF'}
+            >
+              <SaveAlt fontSize="small" />
+            </IconButton>
+          </Badge>
+        </span>
+      </Tooltip>
 
       <KeyboardShortcutsDialog
         open={shortcutsDialogOpen}

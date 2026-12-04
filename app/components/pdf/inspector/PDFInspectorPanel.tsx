@@ -195,9 +195,11 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
         </Alert>
       )}
 
-      <Box sx={{ flex: 1, overflow: 'auto' }}>
-        {renderPanel()}
-      </Box>
+      {open && (
+        <Box sx={{ flex: 1, overflow: 'auto' }}>
+          {renderPanel()}
+        </Box>
+      )}
     </Drawer>
   );
 }
