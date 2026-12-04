@@ -3,6 +3,7 @@
 html,
 body {
   height: 100%;
+  font-family: var(--font-plus-jakarta-sans), sans-serif;
 }
 
 .textLayer {

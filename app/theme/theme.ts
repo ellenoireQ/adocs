@@ -4,15 +4,7 @@ import { createTheme, ThemeOptions } from '@mui/material/styles';
 
 const getSharedTheme = (): ThemeOptions => ({
   typography: {
-    fontFamily: [
-      '-apple-system',
-      'BlinkMacSystemFont',
-      '"Segoe UI"',
-      'Roboto',
-      '"Helvetica Neue"',
-      'Arial',
-      'sans-serif',
-    ].join(','),
+    fontFamily: 'var(--font-plus-jakarta-sans), sans-serif',
     fontSize: 14,
     h1: {
       fontSize: '2rem',
