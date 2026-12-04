@@ -21,7 +21,7 @@ interface PDFSidebarProps {
   onClose: () => void;
 }
 
-const DRAWER_WIDTH = 250;
+const DRAWER_WIDTH = 240;
 
 type SidebarTab = 'thumbnails' | 'outline';
 
@@ -52,7 +52,11 @@ export default function PDFSidebar({ open, onClose }: PDFSidebarProps) {
           value={activeTab}
           onChange={handleTabChange}
           variant="fullWidth"
-          sx={{ flexGrow: 1 }}
+          aria-label="Document navigation"
+          sx={{
+            flexGrow: 1,
+            '& .MuiTab-root': { minHeight: 48, px: 1, fontWeight: 500 },
+          }}
         >
           <Tab
             value="thumbnails"
@@ -69,7 +73,7 @@ export default function PDFSidebar({ open, onClose }: PDFSidebarProps) {
             sx={{ minHeight: 48, textTransform: 'none' }}
           />
         </Tabs>
-        <IconButton size="small" onClick={onClose}>
+        <IconButton size="small" onClick={onClose} aria-label="Close page navigation">
           <CloseIcon fontSize="small" />
         </IconButton>
       </Box>

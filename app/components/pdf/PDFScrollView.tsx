@@ -95,7 +95,7 @@ export default function PDFScrollView({ scale, rotation }: PDFScrollViewProps) {
       sx={{
         flex: 1,
         overflow: 'auto',
-        bgcolor: 'grey.200',
+        bgcolor: 'background.default',
         p: 3,
         display: 'flex',
         flexDirection: 'column',
@@ -135,6 +135,8 @@ export default function PDFScrollView({ scale, rotation }: PDFScrollViewProps) {
                 borderRadius: 1,
                 zIndex: 1,
                 opacity: 0.8,
+                border: 1,
+                borderColor: 'divider',
               },
             }}
           >

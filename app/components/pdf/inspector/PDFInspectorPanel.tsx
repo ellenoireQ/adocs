@@ -9,6 +9,7 @@ import {
   IconButton,
   Tooltip,
   Divider,
+  Typography,
 } from '@mui/material';
 import {
   Close as CloseIcon,
@@ -67,73 +68,79 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
       onClose={onClose}
       variant="persistent"
       sx={{
-        width: 400,
+        width: { xs: '100%', sm: 360 },
         flexShrink: 0,
         '& .MuiDrawer-paper': {
-          width: 400,
+          width: { xs: '100%', sm: 360 },
           boxSizing: 'border-box',
+          borderLeft: 1,
+          borderColor: 'divider',
         },
       }}
     >
-      {/* Header */}
       <Box
         sx={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          p: 2,
-          pb: 0,
+          px: 2,
+          pt: 1.75,
+          pb: 1,
         }}
       >
-        <Tabs
-          value={currentTab}
-          onChange={handleTabChange}
-          variant="scrollable"
-          scrollButtons="auto"
-          sx={{ flex: 1 }}
-        >
-          <Tab
-            icon={<Tooltip title="Metadata"><MetadataIcon fontSize="small" /></Tooltip>}
-            value="metadata"
-            sx={{ minWidth: 'auto', px: 1 }}
-          />
-          <Tab
-            icon={<Tooltip title="Dimensions"><DimensionsIcon fontSize="small" /></Tooltip>}
-            value="dimensions"
-            sx={{ minWidth: 'auto', px: 1 }}
-          />
-          <Tab
-            icon={<Tooltip title="Fonts"><FontsIcon fontSize="small" /></Tooltip>}
-            value="fonts"
-            sx={{ minWidth: 'auto', px: 1 }}
-          />
-          <Tab
-            icon={<Tooltip title="Images"><ImageIcon fontSize="small" /></Tooltip>}
-            value="images"
-            sx={{ minWidth: 'auto', px: 1 }}
-          />
-          <Tab
-            icon={<Tooltip title="Text"><TextIcon fontSize="small" /></Tooltip>}
-            value="text"
-            sx={{ minWidth: 'auto', px: 1 }}
-          />
-          <Tab
-            icon={<Tooltip title="Statistics"><StatsIcon fontSize="small" /></Tooltip>}
-            value="statistics"
-            sx={{ minWidth: 'auto', px: 1 }}
-          />
-        </Tabs>
-        
+        <Typography variant="subtitle2" sx={{ fontWeight: 600, letterSpacing: '0.01em' }}>
+          Inspect document
+        </Typography>
         <Tooltip title="Close Inspector">
-          <IconButton onClick={onClose} size="small">
+          <IconButton onClick={onClose} size="small" aria-label="Close inspector">
             <CloseIcon />
           </IconButton>
         </Tooltip>
       </Box>
 
+      <Box sx={{ px: 1 }}>
+        <Tabs
+          value={currentTab}
+          onChange={handleTabChange}
+          variant="scrollable"
+          scrollButtons="auto"
+          sx={{ minHeight: 44, '& .MuiTab-root': { minWidth: 44, minHeight: 44, px: 1 } }}
+        >
+          <Tab
+            icon={<Tooltip title="Metadata"><MetadataIcon fontSize="small" /></Tooltip>}
+            value="metadata"
+            aria-label="Metadata"
+          />
+          <Tab
+            icon={<Tooltip title="Dimensions"><DimensionsIcon fontSize="small" /></Tooltip>}
+            value="dimensions"
+            aria-label="Dimensions"
+          />
+          <Tab
+            icon={<Tooltip title="Fonts"><FontsIcon fontSize="small" /></Tooltip>}
+            value="fonts"
+            aria-label="Fonts"
+          />
+          <Tab
+            icon={<Tooltip title="Images"><ImageIcon fontSize="small" /></Tooltip>}
+            value="images"
+            aria-label="Images"
+          />
+          <Tab
+            icon={<Tooltip title="Text"><TextIcon fontSize="small" /></Tooltip>}
+            value="text"
+            aria-label="Text"
+          />
+          <Tab
+            icon={<Tooltip title="Statistics"><StatsIcon fontSize="small" /></Tooltip>}
+            value="statistics"
+            aria-label="Statistics"
+          />
+        </Tabs>
+      </Box>
+
       <Divider />
 
-      {/* Content */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {renderPanel()}
       </Box>

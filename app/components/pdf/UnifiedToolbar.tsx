@@ -2,7 +2,6 @@
 
 import {
   Box,
-  Paper,
   ToggleButtonGroup,
   ToggleButton,
   Divider,
@@ -32,6 +31,13 @@ import {
   Draw as SignatureIcon,
   SaveAlt,
   Undo,
+  RotateRight as RotateViewIcon,
+  ViewAgenda,
+  ViewDay,
+  ViewModule,
+  Search,
+  Help,
+  Close,
   // Inspector
   Info as InfoIcon,
 } from '@mui/icons-material';
@@ -40,13 +46,43 @@ import { useAnnotations } from '../../context/AnnotationContext';
 import { usePDFEditor } from '../../context/PDFEditorContext';
 import { usePDF } from '../../context/PDFContext';
 import { AnnotationType, AnnotationColor, ANNOTATION_COLORS } from '../../types/annotation.types';
+import { PDFViewMode } from '../../hooks/usePDFViewMode';
+import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
+import PDFSearchDialog from './PDFSearchDialog';
+import PageManagerDialog from './PageManagerDialog';
+
+const toolGroupSx = {
+  '& .MuiToggleButton-root': {
+    px: 0.75,
+    py: 0.75,
+    color: 'text.secondary',
+    '&.Mui-selected': {
+      color: 'text.primary',
+      bgcolor: 'action.selected',
+    },
+    '&:hover': {
+      bgcolor: 'action.hover',
+    },
+  },
+};
 
 interface UnifiedToolbarProps {
   onToggleInspector?: () => void;
   inspectorOpen?: boolean;
+  viewMode?: PDFViewMode;
+  onToggleViewMode?: () => void;
+  onRotateView?: () => void;
+  onCloseDocument?: () => void;
 }
 
-export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: UnifiedToolbarProps) {
+export default function UnifiedToolbar({
+  onToggleInspector,
+  inspectorOpen,
+  viewMode = 'continuous',
+  onToggleViewMode,
+  onRotateView,
+  onCloseDocument,
+}: UnifiedToolbarProps) {
   // Annotation context
   const {
     currentTool,
@@ -71,6 +107,9 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
   } = usePDFEditor();
 
   const [isExporting, setIsExporting] = useState(false);
+  const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false);
+  const [searchDialogOpen, setSearchDialogOpen] = useState(false);
+  const [pageManagerOpen, setPageManagerOpen] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
 
@@ -201,29 +240,26 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
   };
 
   return (
-    <Paper
-      elevation={2}
+    <Box
+      component="section"
+      aria-label="Annotation and editing tools"
       sx={{
-        p: 1,
         display: 'flex',
         alignItems: 'center',
-        gap: 1,
-        bgcolor: 'background.paper',
-        borderRadius: 1,
+        gap: 0.75,
         flexWrap: 'wrap',
       }}
     >
-      {/* ========== ANNOTATION TOOLS ========== */}
-      
-      {/* Selection tool */}
       <ToggleButtonGroup
         value={currentTool.type}
         exclusive
         onChange={handleToolChange}
         size="small"
+        aria-label="Selection tool"
+        sx={toolGroupSx}
       >
-        <ToggleButton value={null as any}>
-          <Tooltip title="Select / Pan">
+        <ToggleButton value={null as any} aria-label="Select or pan">
+          <Tooltip title="Select / Pan" enterDelay={300}>
             <PanTool fontSize="small" />
           </Tooltip>
         </ToggleButton>
@@ -231,25 +267,26 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
 
       <Divider orientation="vertical" flexItem />
 
-      {/* Text markup tools */}
       <ToggleButtonGroup
         value={currentTool.type}
         exclusive
         onChange={handleToolChange}
         size="small"
+        aria-label="Text markup tools"
+        sx={toolGroupSx}
       >
-        <ToggleButton value="highlight">
-          <Tooltip title="Highlight">
+        <ToggleButton value="highlight" aria-label="Highlight text">
+          <Tooltip title="Highlight" enterDelay={300}>
             <Highlight fontSize="small" />
           </Tooltip>
         </ToggleButton>
-        <ToggleButton value="underline">
-          <Tooltip title="Underline">
+        <ToggleButton value="underline" aria-label="Underline text">
+          <Tooltip title="Underline" enterDelay={300}>
             <FormatUnderlined fontSize="small" />
           </Tooltip>
         </ToggleButton>
-        <ToggleButton value="strikethrough">
-          <Tooltip title="Strikethrough">
+        <ToggleButton value="strikethrough" aria-label="Strikethrough text">
+          <Tooltip title="Strikethrough" enterDelay={300}>
             <FormatStrikethrough fontSize="small" />
           </Tooltip>
         </ToggleButton>
@@ -263,24 +300,26 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
         exclusive
         onChange={handleToolChange}
         size="small"
+        aria-label="Drawing and shape tools"
+        sx={toolGroupSx}
       >
-        <ToggleButton value="freehand">
-          <Tooltip title="Freehand Draw">
+        <ToggleButton value="freehand" aria-label="Freehand drawing">
+          <Tooltip title="Freehand draw" enterDelay={300}>
             <Draw fontSize="small" />
           </Tooltip>
         </ToggleButton>
-        <ToggleButton value="rectangle">
-          <Tooltip title="Rectangle">
+        <ToggleButton value="rectangle" aria-label="Rectangle">
+          <Tooltip title="Rectangle" enterDelay={300}>
             <RectangleOutlined fontSize="small" />
           </Tooltip>
         </ToggleButton>
-        <ToggleButton value="circle">
-          <Tooltip title="Circle">
+        <ToggleButton value="circle" aria-label="Circle">
+          <Tooltip title="Circle" enterDelay={300}>
             <CircleOutlined fontSize="small" />
           </Tooltip>
         </ToggleButton>
-        <ToggleButton value="arrow">
-          <Tooltip title="Arrow">
+        <ToggleButton value="arrow" aria-label="Arrow">
+          <Tooltip title="Arrow" enterDelay={300}>
             <ArrowForward fontSize="small" />
           </Tooltip>
         </ToggleButton>
@@ -294,9 +333,11 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
         exclusive
         onChange={handleToolChange}
         size="small"
+        aria-label="Text annotation tool"
+        sx={toolGroupSx}
       >
-        <ToggleButton value="text">
-          <Tooltip title="Text Note">
+        <ToggleButton value="text" aria-label="Text note">
+          <Tooltip title="Text note" enterDelay={300}>
             <TextFields fontSize="small" />
           </Tooltip>
         </ToggleButton>
@@ -309,6 +350,7 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
         value={currentTool.color}
         onChange={handleColorChange}
         size="small"
+        aria-label="Annotation color"
         sx={{ minWidth: 100 }}
         renderValue={(value) => (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -351,6 +393,7 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
             size="small"
             onClick={handleDeleteAnnotation}
             disabled={!selectedAnnotationId}
+            aria-label="Delete selected annotation"
           >
             <Delete fontSize="small" />
           </IconButton>
@@ -367,13 +410,14 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
           size="small"
           onClick={handleDeletePage}
           color={isPageDeleted ? 'warning' : 'default'}
+          aria-label={isPageDeleted ? 'Undo delete page' : 'Delete current page'}
         >
           {isPageDeleted ? <Undo fontSize="small" /> : <Delete fontSize="small" />}
         </IconButton>
       </Tooltip>
 
       <Tooltip title="Rotate left">
-        <IconButton size="small" onClick={handleRotateLeft}>
+        <IconButton size="small" onClick={handleRotateLeft} aria-label="Rotate page left">
           <RotateLeft fontSize="small" />
         </IconButton>
       </Tooltip>
@@ -383,7 +427,7 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
           badgeContent={pageRotation > 0 ? `${pageRotation}°` : null}
           color="primary"
         >
-          <IconButton size="small" onClick={handleRotateRight}>
+          <IconButton size="small" onClick={handleRotateRight} aria-label="Rotate page right">
             <RotateRight fontSize="small" />
           </IconButton>
         </Badge>
@@ -397,12 +441,14 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
         type="file"
         accept="image/png,image/jpeg"
         style={{ display: 'none' }}
+        aria-label="Choose image to insert"
         onChange={handleImageUpload}
       />
       <Tooltip title="Insert image">
         <IconButton
           size="small"
           onClick={() => imageInputRef.current?.click()}
+          aria-label="Insert image"
         >
           <ImageIcon fontSize="small" />
         </IconButton>
@@ -413,16 +459,83 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
         type="file"
         accept="image/png"
         style={{ display: 'none' }}
+        aria-label="Choose signature image"
         onChange={handleSignatureUpload}
       />
       <Tooltip title="Insert signature">
         <IconButton
           size="small"
           onClick={() => signatureInputRef.current?.click()}
+          aria-label="Insert signature"
         >
           <SignatureIcon fontSize="small" />
         </IconButton>
       </Tooltip>
+
+      <Divider orientation="vertical" flexItem sx={{ height: 32, alignSelf: 'center' }} />
+
+      {onToggleViewMode && (
+        <Tooltip title={viewMode === 'continuous' ? 'Single page view' : 'Continuous scroll'}>
+          <IconButton
+            size="small"
+            onClick={onToggleViewMode}
+            color={viewMode === 'continuous' ? 'primary' : 'default'}
+            aria-label={viewMode === 'continuous' ? 'Switch to single page view' : 'Switch to continuous scroll'}
+          >
+            {viewMode === 'continuous' ? <ViewDay /> : <ViewAgenda />}
+          </IconButton>
+        </Tooltip>
+      )}
+
+      {onRotateView && (
+        <Tooltip title="Rotate view clockwise">
+          <IconButton size="small" onClick={onRotateView} aria-label="Rotate view clockwise">
+            <RotateViewIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      )}
+
+      <Tooltip title="Manage pages">
+        <IconButton
+          size="small"
+          onClick={() => setPageManagerOpen(true)}
+          aria-label="Manage pages"
+        >
+          <ViewModule fontSize="small" />
+        </IconButton>
+      </Tooltip>
+
+      <Tooltip title="Search in document">
+        <IconButton
+          size="small"
+          onClick={() => setSearchDialogOpen(true)}
+          aria-label="Search in document"
+        >
+          <Search />
+        </IconButton>
+      </Tooltip>
+
+      <Tooltip title="Keyboard shortcuts">
+        <IconButton
+          size="small"
+          onClick={() => setShortcutsDialogOpen(true)}
+          aria-label="Keyboard shortcuts"
+        >
+          <Help />
+        </IconButton>
+      </Tooltip>
+
+      {onCloseDocument && (
+        <Tooltip title="Close document">
+          <IconButton
+            size="small"
+            onClick={onCloseDocument}
+            aria-label="Close document"
+          >
+            <Close />
+          </IconButton>
+        </Tooltip>
+      )}
 
       <Box sx={{ flexGrow: 1 }} />
 
@@ -432,6 +545,8 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
           size="small"
           onClick={onToggleInspector}
           color={inspectorOpen ? 'primary' : 'default'}
+          aria-label="Toggle document inspector"
+          aria-pressed={inspectorOpen}
         >
           <InfoIcon fontSize="small" />
         </IconButton>
@@ -444,7 +559,7 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
         variant="outlined"
         size="small"
         onClick={handleExportAnnotations}
-        sx={{ textTransform: 'none' }}
+        sx={{ px: 1.25 }}
       >
         Export Annotations
       </Button>
@@ -460,11 +575,24 @@ export default function UnifiedToolbar({ onToggleInspector, inspectorOpen }: Uni
           startIcon={<SaveAlt />}
           onClick={handleExportPDF}
           disabled={isExporting || !hasUnsavedChanges}
-          sx={{ textTransform: 'none' }}
+          sx={{ px: 1.5 }}
         >
           {isExporting ? 'Exporting...' : 'Export PDF'}
         </Button>
       </Badge>
-    </Paper>
+
+      <KeyboardShortcutsDialog
+        open={shortcutsDialogOpen}
+        onClose={() => setShortcutsDialogOpen(false)}
+      />
+      <PDFSearchDialog
+        open={searchDialogOpen}
+        onClose={() => setSearchDialogOpen(false)}
+      />
+      <PageManagerDialog
+        open={pageManagerOpen}
+        onClose={() => setPageManagerOpen(false)}
+      />
+    </Box>
   );
 }

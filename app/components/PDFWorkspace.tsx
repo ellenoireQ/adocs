@@ -1,7 +1,7 @@
 'use client';
 
 import { usePDF } from '../context/PDFContext';
-import { Alert, Snackbar, Box } from '@mui/material';
+import { Alert, Snackbar, Box, Divider, Paper } from '@mui/material';
 import { useState } from 'react';
 import PDFUploader from './pdf/PDFUploader';
 import PDFViewer from './pdf/PDFViewer';
@@ -70,10 +70,24 @@ export default function PDFWorkspace() {
           width: '100%', 
           height: '100%',
           overflow: 'hidden',
+          bgcolor: 'background.default',
         }}>
-          {/* PDF Toolbar - only show when document is loaded */}
           {document && (
-            <Box sx={{ flexShrink: 0, zIndex: 10 }}>
+            <Paper
+              square
+              variant="outlined"
+              sx={{
+                flexShrink: 0,
+                zIndex: 10,
+                borderTop: 0,
+                borderLeft: 0,
+                borderRight: 0,
+                borderBottom: 1,
+                borderColor: 'divider',
+                bgcolor: 'background.paper',
+                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.035)',
+              }}
+            >
               <PDFToolbar
                 currentPage={currentPage}
                 totalPages={document.numPages}
@@ -84,21 +98,21 @@ export default function PDFWorkspace() {
                 onPreviousPage={previousPage}
                 onZoomIn={zoomIn}
                 onZoomOut={zoomOut}
-                onRotate={() => rotate(90)}
-                onClose={closeDocument}
                 onToggleSidebar={toggleSidebar}
                 sidebarOpen={sidebarOpen}
-                viewMode={viewMode}
-                onToggleViewMode={toggleViewMode}
               />
-            </Box>
-          )}
-
-          {/* Unified Toolbar - only show when document is loaded */}
-          {document && (
-            <Box sx={{ flexShrink: 0, px: 2, py: 1, zIndex: 10 }}>
-              <UnifiedToolbar onToggleInspector={toggleInspector} inspectorOpen={inspectorOpen} />
-            </Box>
+              <Divider />
+              <Box sx={{ px: { xs: 1, sm: 1.5 }, py: 0.75 }}>
+                <UnifiedToolbar
+                  onToggleInspector={toggleInspector}
+                  inspectorOpen={inspectorOpen}
+                  viewMode={viewMode}
+                  onToggleViewMode={toggleViewMode}
+                  onRotateView={() => rotate(90)}
+                  onCloseDocument={closeDocument}
+                />
+              </Box>
+            </Paper>
           )}
 
           {/* Main Content - PDF Viewer (with loading skeleton) */}

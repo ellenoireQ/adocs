@@ -2,7 +2,6 @@
 
 import { createTheme, ThemeOptions } from '@mui/material/styles';
 
-// Shared theme options
 const getSharedTheme = (): ThemeOptions => ({
   typography: {
     fontFamily: [
@@ -14,35 +13,43 @@ const getSharedTheme = (): ThemeOptions => ({
       'Arial',
       'sans-serif',
     ].join(','),
+    fontSize: 14,
     h1: {
-      fontSize: '2.5rem',
-      fontWeight: 600,
-      lineHeight: 1.2,
-    },
-    h2: {
       fontSize: '2rem',
       fontWeight: 600,
-      lineHeight: 1.3,
+      lineHeight: 1.25,
+      letterSpacing: '-0.035em',
     },
-    h3: {
+    h2: {
       fontSize: '1.75rem',
       fontWeight: 600,
+      lineHeight: 1.3,
+      letterSpacing: '-0.025em',
+    },
+    h3: {
+      fontSize: '1.5rem',
+      fontWeight: 600,
       lineHeight: 1.4,
+      letterSpacing: '-0.02em',
     },
     h4: {
-      fontSize: '1.5rem',
+      fontSize: '1.25rem',
       fontWeight: 600,
       lineHeight: 1.4,
     },
     h5: {
-      fontSize: '1.25rem',
+      fontSize: '1.125rem',
       fontWeight: 600,
-      lineHeight: 1.5,
+      lineHeight: 1.45,
     },
     h6: {
       fontSize: '1rem',
       fontWeight: 600,
-      lineHeight: 1.5,
+      lineHeight: 1.45,
+    },
+    button: {
+      fontWeight: 500,
+      textTransform: 'none',
     },
   },
   shape: {
@@ -52,73 +59,124 @@ const getSharedTheme = (): ThemeOptions => ({
     MuiButton: {
       styleOverrides: {
         root: {
-          textTransform: 'none',
-          fontWeight: 500,
+          minHeight: 36,
+          borderRadius: 8,
+          boxShadow: 'none',
+        },
+        contained: {
+          '&:hover': {
+            boxShadow: 'none',
+          },
+        },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: 8,
+        },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: {
+        root: {
+          backgroundImage: 'none',
+        },
+      },
+    },
+    MuiAppBar: {
+      styleOverrides: {
+        root: {
+          backgroundImage: 'none',
+          boxShadow: 'none',
+          borderBottom: '1px solid',
+        },
+      },
+    },
+    MuiToolbar: {
+      styleOverrides: {
+        root: {
+          minHeight: '56px',
         },
       },
     },
     MuiTooltip: {
       styleOverrides: {
         tooltip: {
-          fontSize: '0.875rem',
+          fontSize: '0.75rem',
+        },
+      },
+    },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          borderRadius: 8,
         },
       },
     },
   },
 });
 
-// Light theme
 export const lightTheme = createTheme({
   ...getSharedTheme(),
   palette: {
     mode: 'light',
     primary: {
-      main: '#1976d2',
-      light: '#42a5f5',
-      dark: '#1565c0',
+      main: '#171717',
+      light: '#404040',
+      dark: '#000000',
       contrastText: '#fff',
     },
     secondary: {
-      main: '#9c27b0',
-      light: '#ba68c8',
-      dark: '#7b1fa2',
+      main: '#737373',
+      light: '#a3a3a3',
+      dark: '#525252',
       contrastText: '#fff',
     },
     background: {
-      default: '#fafafa',
+      default: '#f5f5f4',
       paper: '#ffffff',
     },
     text: {
-      primary: 'rgba(0, 0, 0, 0.87)',
-      secondary: 'rgba(0, 0, 0, 0.6)',
+      primary: '#171717',
+      secondary: '#737373',
+    },
+    divider: '#e5e5e5',
+    action: {
+      hover: 'rgba(0, 0, 0, 0.04)',
+      selected: 'rgba(0, 0, 0, 0.08)',
     },
   },
 });
 
-// Dark theme
 export const darkTheme = createTheme({
   ...getSharedTheme(),
   palette: {
     mode: 'dark',
     primary: {
-      main: '#90caf9',
-      light: '#e3f2fd',
-      dark: '#42a5f5',
-      contrastText: 'rgba(0, 0, 0, 0.87)',
+      main: '#f5f5f5',
+      light: '#ffffff',
+      dark: '#d4d4d4',
+      contrastText: '#171717',
     },
     secondary: {
-      main: '#ce93d8',
-      light: '#f3e5f5',
-      dark: '#ab47bc',
-      contrastText: 'rgba(0, 0, 0, 0.87)',
+      main: '#a3a3a3',
+      light: '#d4d4d4',
+      dark: '#737373',
+      contrastText: '#171717',
     },
     background: {
-      default: '#121212',
-      paper: '#1e1e1e',
+      default: '#111111',
+      paper: '#1a1a1a',
     },
     text: {
-      primary: '#fff',
-      secondary: 'rgba(255, 255, 255, 0.7)',
+      primary: '#f5f5f5',
+      secondary: '#a3a3a3',
+    },
+    divider: '#303030',
+    action: {
+      hover: 'rgba(255, 255, 255, 0.06)',
+      selected: 'rgba(255, 255, 255, 0.12)',
     },
   },
 });

@@ -109,17 +109,34 @@ function PDFThumbnail({
 
   return (
     <Paper
-      elevation={isActive ? 8 : 2}
+      variant="outlined"
       onClick={onClick}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClick();
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label={`Go to page ${pageNumber}`}
+      aria-pressed={isActive}
       sx={{
         p: 1,
         cursor: 'pointer',
-        border: isActive ? 2 : 0,
-        borderColor: 'primary.main',
-        transition: 'all 0.2s',
+        border: 1,
+        borderColor: isActive ? 'primary.main' : 'divider',
+        bgcolor: isActive ? 'action.selected' : 'background.paper',
+        transition: 'border-color 160ms ease, background-color 160ms ease, transform 160ms ease',
         '&:hover': {
-          elevation: 4,
-          borderColor: 'primary.light',
+          borderColor: isActive ? 'primary.main' : 'text.secondary',
+          bgcolor: 'action.hover',
+          transform: 'translateY(-1px)',
+        },
+        '&:focus-visible': {
+          outline: '2px solid',
+          outlineColor: 'primary.main',
+          outlineOffset: 2,
         },
       }}
     >
@@ -130,7 +147,7 @@ function PDFThumbnail({
           alignItems: 'center',
           justifyContent: 'center',
           minHeight: 120,
-          bgcolor: 'grey.100',
+          bgcolor: 'background.default',
         }}
       >
         {isLoading && (

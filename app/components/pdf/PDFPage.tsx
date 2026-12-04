@@ -201,11 +201,14 @@ export default function PDFPage({
       )}
 
       <Paper
-        elevation={3}
+        variant="outlined"
         sx={{
           position: 'relative',
           display: 'inline-block',
           lineHeight: 0,
+          overflow: 'hidden',
+          borderColor: 'rgba(0, 0, 0, 0.12)',
+          boxShadow: '0 12px 36px rgba(0, 0, 0, 0.12)',
         }}
       >
         <canvas

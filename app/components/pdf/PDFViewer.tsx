@@ -151,7 +151,7 @@ export default function PDFViewer({ sidebarOpen, onToggleSidebar, viewMode = 'co
           sx={{
             flex: 1,
             overflow: 'auto',
-            bgcolor: 'grey.200',
+            bgcolor: 'background.default',
             p: 3,
             display: 'flex',
             justifyContent: 'center',
