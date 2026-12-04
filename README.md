@@ -498,17 +498,17 @@ before commercial distribution.
 
 ## Python Backend API
 
-The initial FastAPI backend is in `apps/api/`. It provides a health check and
-an in-memory PDF inspection endpoint powered by PyMuPDF. It does not yet
-provide authentication or persistent document storage.
+The initial FastAPI backend is in `apps/api/`. It provides a health check, an
+in-memory PDF inspection endpoint, and PDF-to-Word conversion with text and
+image extraction powered by PyMuPDF. It does not yet provide authentication or
+persistent document storage.
 
 On Windows, start it from `apps/api`:
 
 ```powershell
 py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
 API documentation: `http://localhost:8000/docs`.

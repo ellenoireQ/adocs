@@ -1,11 +1,17 @@
 import os
+import re
 from pathlib import PurePosixPath
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.responses import Response
 from starlette.concurrency import run_in_threadpool
 
 from app.schemas import PDFInspectionResponse
+from app.services.pdf_to_word import (
+    NoExtractableContentError,
+    convert_pdf_to_word,
+)
 from app.services.pdf_inspection import (
     EncryptedPDFError,
     InvalidPDFError,
@@ -17,6 +23,31 @@ MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 MAX_PDF_PAGES = 1000
 READ_CHUNK_BYTES = 1024 * 1024
 PDF_HEADER_WINDOW_BYTES = 1024
+
+
+async def _read_pdf_upload(file: UploadFile) -> tuple[str, bytes]:
+    try:
+        file_name = PurePosixPath(
+            (file.filename or "document.pdf").replace("\\", "/")
+        ).name
+        if not file_name.lower().endswith(".pdf"):
+            raise HTTPException(status_code=415, detail="Only PDF files are supported.")
+
+        content = bytearray()
+        while chunk := await file.read(READ_CHUNK_BYTES):
+            if len(content) + len(chunk) > MAX_UPLOAD_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"PDF files must be {MAX_UPLOAD_BYTES // (1024 * 1024)} MB or smaller.",
+                )
+            content.extend(chunk)
+
+        if b"%PDF-" not in content[:PDF_HEADER_WINDOW_BYTES]:
+            raise HTTPException(status_code=415, detail="The uploaded file is not a PDF.")
+
+        return file_name, bytes(content)
+    finally:
+        await file.close()
 
 
 def _configured_origins() -> list[str]:
@@ -58,29 +89,12 @@ async def health_check() -> dict[str, str]:
 async def inspect_uploaded_pdf(
     file: UploadFile = File(...),
 ) -> PDFInspectionResponse:
-    file_name = PurePosixPath((file.filename or "document.pdf").replace("\\", "/")).name
-    if not file_name.lower().endswith(".pdf"):
-        raise HTTPException(status_code=415, detail="Only PDF files are supported.")
-
-    content = bytearray()
-    try:
-        while chunk := await file.read(READ_CHUNK_BYTES):
-            if len(content) + len(chunk) > MAX_UPLOAD_BYTES:
-                raise HTTPException(
-                    status_code=413,
-                    detail=f"PDF files must be {MAX_UPLOAD_BYTES // (1024 * 1024)} MB or smaller.",
-                )
-            content.extend(chunk)
-    finally:
-        await file.close()
-
-    if b"%PDF-" not in content[:PDF_HEADER_WINDOW_BYTES]:
-        raise HTTPException(status_code=415, detail="The uploaded file is not a PDF.")
+    file_name, content = await _read_pdf_upload(file)
 
     try:
         return await run_in_threadpool(
             inspect_pdf,
-            bytes(content),
+            content,
             file_name,
             MAX_PDF_PAGES,
         )
@@ -90,3 +104,41 @@ async def inspect_uploaded_pdf(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except PDFPageLimitError as exc:
         raise HTTPException(status_code=413, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/pdf/convert-to-word")
+async def convert_uploaded_pdf_to_word(
+    file: UploadFile = File(...),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+
+    try:
+        word_content = await run_in_threadpool(
+            convert_pdf_to_word,
+            content,
+            file_name,
+            MAX_PDF_PAGES,
+        )
+    except EncryptedPDFError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except InvalidPDFError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except PDFPageLimitError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except NoExtractableContentError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    safe_stem = (
+        re.sub(r"[^A-Za-z0-9._-]+", "_", PurePosixPath(file_name).stem).strip("._-")
+        or "document"
+    )
+    return Response(
+        content=word_content,
+        media_type=(
+            "application/vnd.openxmlformats-officedocument."
+            "wordprocessingml.document"
+        ),
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_stem}_converted.docx"'
+        },
+    )

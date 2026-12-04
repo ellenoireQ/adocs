@@ -44,3 +44,25 @@ export async function inspectPDFWithAPI(file: File): Promise<PDFInspectionRespon
 
   return payload;
 }
+
+export async function convertPDFToWordWithAPI(file: File): Promise<Blob> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/pdf/convert-to-word`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => null);
+    const detail =
+      payload && typeof payload === 'object' && 'detail' in payload &&
+      typeof payload.detail === 'string'
+        ? payload.detail
+        : `PDF conversion failed (${response.status}).`;
+    throw new Error(detail);
+  }
+
+  return response.blob();
+}

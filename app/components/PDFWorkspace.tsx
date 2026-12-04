@@ -16,7 +16,6 @@ export default function PDFWorkspace() {
   const { 
     document, 
     isLoading, 
-    error, 
     loadDocument,
     currentPage,
     scale,
@@ -29,6 +28,7 @@ export default function PDFWorkspace() {
     closeDocument,
   } = usePDF();
   const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   
@@ -40,12 +40,16 @@ export default function PDFWorkspace() {
       await loadDocument(file);
       resetInspector();
     } catch (err) {
+      setSnackbarMessage(
+        err instanceof Error ? err.message : 'Failed to load PDF document'
+      );
       setSnackbarOpen(true);
     }
   };
 
   const handleCloseSnackbar = () => {
     setSnackbarOpen(false);
+    setSnackbarMessage('');
   };
 
   const toggleSidebar = () => {
@@ -150,7 +154,7 @@ export default function PDFWorkspace() {
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
         <Alert onClose={handleCloseSnackbar} severity="error" sx={{ width: '100%' }}>
-          {error || 'Failed to load PDF document'}
+          {snackbarMessage || 'Failed to load PDF document'}
         </Alert>
       </Snackbar>
     </>

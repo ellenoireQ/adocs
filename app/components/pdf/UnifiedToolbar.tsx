@@ -50,6 +50,7 @@ import { PDFViewMode } from '../../hooks/usePDFViewMode';
 import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
 import PDFSearchDialog from './PDFSearchDialog';
 import PageManagerDialog from './PageManagerDialog';
+import PDFToWordButton from './PDFToWordButton';
 
 const toolGroupSx = {
   '& .MuiToggleButton-root': {
@@ -555,6 +556,8 @@ export default function UnifiedToolbar({
       <Divider orientation="vertical" flexItem sx={{ height: 32, alignSelf: 'center' }} />
 
       {/* Export actions */}
+      <PDFToWordButton />
+
       <Button
         variant="outlined"
         size="small"
