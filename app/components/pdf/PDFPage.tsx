@@ -2,6 +2,7 @@
 
 import { useRef, useEffect, useState } from 'react';
 import { Box, CircularProgress, Paper } from '@mui/material';
+import { RenderingCancelledException, TextLayer } from 'pdfjs-dist';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import AnnotationLayer from './AnnotationLayer';
 
@@ -35,7 +36,8 @@ export default function PDFPage({
 
   useEffect(() => {
     let isMounted = true;
-    let renderTask: any = null;
+    let renderTask: ReturnType<PDFPageProxy['render']> | null = null;
+    let textLayer: TextLayer | null = null;
 
     const renderPage = async () => {
       if (!canvasRef.current || !textLayerRef.current) return;
@@ -89,16 +91,37 @@ export default function PDFPage({
 
         // Render PDF page
         renderTask = page.render({
+          canvas: null,
           canvasContext: context,
           viewport: viewport,
           intent: 'display',
-        } as any);
+        });
 
         await renderTask.promise;
 
-        // Only render text layer if not zoomed out too much (performance optimization)
-        if (isMounted && textLayerRef.current && scale >= 0.5) {
-          await renderTextLayer(page, viewport, textLayerRef.current);
+        if (isMounted && textLayerRef.current) {
+          const container = textLayerRef.current;
+          container.replaceChildren();
+
+          // Keep selection aligned with PDF.js's viewport transforms.
+          if (scale >= 0.5) {
+            const textContent = await page.getTextContent();
+            if (isMounted && textLayerRef.current === container) {
+              const totalScaleFactor = viewport.scale * page.userUnit;
+              container.style.setProperty('--scale-factor', String(viewport.scale));
+              container.style.setProperty('--user-unit', String(page.userUnit));
+              container.style.setProperty('--total-scale-factor', String(totalScaleFactor));
+              container.style.setProperty('--scale-round-x', '1px');
+              container.style.setProperty('--scale-round-y', '1px');
+
+              textLayer = new TextLayer({
+                textContentSource: textContent,
+                container,
+                viewport,
+              });
+              await textLayer.render();
+            }
+          }
         }
 
         if (isMounted) {
@@ -106,8 +129,8 @@ export default function PDFPage({
         }
 
         page.cleanup();
-      } catch (err: any) {
-        if (isMounted && err?.name !== 'RenderingCancelledException') {
+      } catch (err: unknown) {
+        if (isMounted && !(err instanceof RenderingCancelledException)) {
           console.error('Failed to render page:', err);
           setError('Failed to render page');
           setIsRendering(false);
@@ -115,56 +138,11 @@ export default function PDFPage({
       }
     };
 
-    const renderTextLayer = async (
-      page: PDFPageProxy,
-      viewport: any,
-      container: HTMLDivElement
-    ) => {
-      // Clear previous text layer
-      container.innerHTML = '';
-      
-      try {
-        const textContent: any = await page.getTextContent();
-        
-        // Create text layer div
-        container.style.width = `${viewport.width}px`;
-        container.style.height = `${viewport.height}px`;
-        
-        // Limit text items for large pages (performance optimization)
-        const maxTextItems = 1000;
-        const items = textContent.items.slice(0, maxTextItems);
-        
-        // Render each text item
-        items.forEach((item: any) => {
-          if (!item.str) return;
-
-          const textDiv = document.createElement('div');
-          textDiv.textContent = item.str;
-          
-          // Apply transformation
-          const tx = item.transform;
-          const fontHeight = Math.sqrt((tx[2] * tx[2]) + (tx[3] * tx[3]));
-          
-          textDiv.style.position = 'absolute';
-          textDiv.style.left = `${tx[4]}px`;
-          textDiv.style.top = `${tx[5]}px`;
-          textDiv.style.fontSize = `${fontHeight}px`;
-          textDiv.style.fontFamily = item.fontName || 'sans-serif';
-          textDiv.style.transform = `scaleX(${item.width / (item.str.length * fontHeight)})`;
-          textDiv.style.transformOrigin = '0% 0%';
-          textDiv.style.whiteSpace = 'pre';
-          
-          container.appendChild(textDiv);
-        });
-      } catch (err) {
-        console.error('Failed to render text layer:', err);
-      }
-    };
-
     renderPage();
 
     return () => {
       isMounted = false;
+      textLayer?.cancel();
       if (renderTask) {
         renderTask.cancel();
       }
@@ -229,9 +207,6 @@ export default function PDFPage({
             top: 0,
             right: 0,
             bottom: 0,
-            overflow: 'hidden',
-            opacity: 0.2,
-            lineHeight: 1,
             pointerEvents: 'auto',
             userSelect: 'text',
           }}
