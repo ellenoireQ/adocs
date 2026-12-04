@@ -5,8 +5,10 @@ import { Box } from '@mui/material';
 import { usePDF } from '../../context/PDFContext';
 import PDFToolbar from './PDFToolbar';
 import PDFPage from './PDFPage';
-import PDFThumbnailSidebar from './PDFThumbnailSidebar';
+import PDFSidebar from './PDFSidebar';
 import { useKeyboardShortcuts, getViewerShortcuts } from '../../hooks/useKeyboardShortcuts';
+
+const SIDEBAR_WIDTH = 250;
 
 export default function PDFViewer() {
   const {
@@ -95,8 +97,8 @@ export default function PDFViewer() {
           overflow: 'hidden',
         }}
       >
-        {/* Thumbnail Sidebar */}
-        <PDFThumbnailSidebar open={sidebarOpen} onClose={toggleSidebar} />
+        {/* Sidebar with Thumbnails and Outline */}
+        <PDFSidebar open={sidebarOpen} onClose={toggleSidebar} />
 
         {/* PDF Display Area */}
         <Box
@@ -108,7 +110,7 @@ export default function PDFViewer() {
             display: 'flex',
             justifyContent: 'center',
             transition: 'margin 0.3s',
-            marginLeft: sidebarOpen ? '200px' : 0,
+            marginLeft: sidebarOpen ? `${SIDEBAR_WIDTH}px` : 0,
           }}
         >
           <PDFPage

@@ -29,3 +29,14 @@ export interface PDFRenderTask {
   promise: Promise<void>;
   cancel: () => void;
 }
+
+// Outline/Bookmarks types
+export interface PDFOutlineNode {
+  title: string;
+  bold?: boolean;
+  italic?: boolean;
+  color?: Uint8ClampedArray;
+  dest: string | any[] | null;
+  url?: string | null;
+  items: PDFOutlineNode[];
+}

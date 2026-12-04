@@ -18,9 +18,11 @@ import {
   Close,
   ViewSidebar,
   Help,
+  Search,
 } from '@mui/icons-material';
 import { useState, useEffect } from 'react';
 import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
+import PDFSearchDialog from './PDFSearchDialog';
 
 interface PDFToolbarProps {
   currentPage: number;
@@ -55,6 +57,7 @@ export default function PDFToolbar({
 }: PDFToolbarProps) {
   const [pageInput, setPageInput] = useState(currentPage.toString());
   const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false);
+  const [searchDialogOpen, setSearchDialogOpen] = useState(false);
 
   useEffect(() => {
     setPageInput(currentPage.toString());
@@ -189,6 +192,15 @@ export default function PDFToolbar({
         </IconButton>
       </Tooltip>
 
+      <Divider orientation="vertical" flexItem sx={{ mx: 1 }} />
+
+      {/* Search */}
+      <Tooltip title="Search in document">
+        <IconButton onClick={() => setSearchDialogOpen(true)} size="small">
+          <Search />
+        </IconButton>
+      </Tooltip>
+
       <Box sx={{ flexGrow: 1 }} />
 
       {/* Help button */}
@@ -209,6 +221,12 @@ export default function PDFToolbar({
       <KeyboardShortcutsDialog
         open={shortcutsDialogOpen}
         onClose={() => setShortcutsDialogOpen(false)}
+      />
+
+      {/* Search Dialog */}
+      <PDFSearchDialog
+        open={searchDialogOpen}
+        onClose={() => setSearchDialogOpen(false)}
       />
     </Toolbar>
   );

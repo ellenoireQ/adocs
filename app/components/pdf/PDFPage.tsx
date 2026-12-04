@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from 'react';
 import { Box, CircularProgress, Paper } from '@mui/material';
-import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 
 interface PDFPageProps {
   documentProxy: PDFDocumentProxy;
@@ -18,6 +18,7 @@ export default function PDFPage({
   rotation = 0,
 }: PDFPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const textLayerRef = useRef<HTMLDivElement>(null);
   const [isRendering, setIsRendering] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,13 +27,13 @@ export default function PDFPage({
     let renderTask: any = null;
 
     const renderPage = async () => {
-      if (!canvasRef.current) return;
+      if (!canvasRef.current || !textLayerRef.current) return;
 
       setIsRendering(true);
       setError(null);
 
       try {
-        const page = await documentProxy.getPage(pageNumber);
+        const page: PDFPageProxy = await documentProxy.getPage(pageNumber);
         
         if (!isMounted) {
           page.cleanup();
@@ -61,6 +62,11 @@ export default function PDFPage({
 
         await renderTask.promise;
 
+        // Render text layer for selection
+        if (isMounted && textLayerRef.current) {
+          await renderTextLayer(page, viewport, textLayerRef.current);
+        }
+
         if (isMounted) {
           setIsRendering(false);
         }
@@ -71,6 +77,48 @@ export default function PDFPage({
           setError('Failed to render page');
           setIsRendering(false);
         }
+      }
+    };
+
+    const renderTextLayer = async (
+      page: PDFPageProxy,
+      viewport: any,
+      container: HTMLDivElement
+    ) => {
+      // Clear previous text layer
+      container.innerHTML = '';
+      
+      try {
+        const textContent: any = await page.getTextContent();
+        
+        // Create text layer div
+        container.style.width = `${viewport.width}px`;
+        container.style.height = `${viewport.height}px`;
+        
+        // Render each text item
+        textContent.items.forEach((item: any) => {
+          if (!item.str) return;
+
+          const textDiv = document.createElement('div');
+          textDiv.textContent = item.str;
+          
+          // Apply transformation
+          const tx = item.transform;
+          const fontHeight = Math.sqrt((tx[2] * tx[2]) + (tx[3] * tx[3]));
+          
+          textDiv.style.position = 'absolute';
+          textDiv.style.left = `${tx[4]}px`;
+          textDiv.style.top = `${tx[5]}px`;
+          textDiv.style.fontSize = `${fontHeight}px`;
+          textDiv.style.fontFamily = item.fontName || 'sans-serif';
+          textDiv.style.transform = `scaleX(${item.width / (item.str.length * fontHeight)})`;
+          textDiv.style.transformOrigin = '0% 0%';
+          textDiv.style.whiteSpace = 'pre';
+          
+          container.appendChild(textDiv);
+        });
+      } catch (err) {
+        console.error('Failed to render text layer:', err);
       }
     };
 
@@ -116,6 +164,7 @@ export default function PDFPage({
       <Paper
         elevation={3}
         sx={{
+          position: 'relative',
           display: 'inline-block',
           lineHeight: 0,
         }}
@@ -126,6 +175,23 @@ export default function PDFPage({
             display: 'block',
             maxWidth: '100%',
             height: 'auto',
+          }}
+        />
+        {/* Text Layer for Selection */}
+        <div
+          ref={textLayerRef}
+          className="textLayer"
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            overflow: 'hidden',
+            opacity: 0.2,
+            lineHeight: 1,
+            pointerEvents: 'auto',
+            userSelect: 'text',
           }}
         />
       </Paper>

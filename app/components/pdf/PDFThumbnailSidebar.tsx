@@ -8,17 +8,45 @@ import PDFThumbnail from './PDFThumbnail';
 interface PDFThumbnailSidebarProps {
   open: boolean;
   onClose: () => void;
+  embedded?: boolean; // If true, renders without Drawer wrapper
 }
 
 const DRAWER_WIDTH = 200;
 
-export default function PDFThumbnailSidebar({ open, onClose }: PDFThumbnailSidebarProps) {
+export default function PDFThumbnailSidebar({ open, onClose, embedded = false }: PDFThumbnailSidebarProps) {
   const { document, currentPage, goToPage } = usePDF();
 
   if (!document) return null;
 
   const thumbnails = Array.from({ length: document.numPages }, (_, i) => i + 1);
 
+  const content = (
+    <Box
+      sx={{
+        p: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+      }}
+    >
+      {thumbnails.map((pageNum) => (
+        <PDFThumbnail
+          key={pageNum}
+          document={document}
+          pageNumber={pageNum}
+          isActive={currentPage === pageNum}
+          onClick={() => goToPage(pageNum)}
+        />
+      ))}
+    </Box>
+  );
+
+  // If embedded mode, just return content without Drawer
+  if (embedded) {
+    return content;
+  }
+
+  // Otherwise, render with Drawer (original behavior)
   return (
     <Drawer
       variant="persistent"
@@ -46,24 +74,8 @@ export default function PDFThumbnailSidebar({ open, onClose }: PDFThumbnailSideb
       
       <Divider />
       
-      <Box
-        sx={{
-          overflow: 'auto',
-          p: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 1,
-        }}
-      >
-        {thumbnails.map((pageNum) => (
-          <PDFThumbnail
-            key={pageNum}
-            document={document}
-            pageNumber={pageNum}
-            isActive={currentPage === pageNum}
-            onClick={() => goToPage(pageNum)}
-          />
-        ))}
+      <Box sx={{ overflow: 'auto' }}>
+        {content}
       </Box>
     </Drawer>
   );
