@@ -5,6 +5,8 @@ import { Box } from '@mui/material';
 import { usePDF } from '../../context/PDFContext';
 import PDFPage from './PDFPage';
 import PDFSidebar from './PDFSidebar';
+import SidebarSkeleton from './SidebarSkeleton';
+import PDFViewerSkeleton from './PDFViewerSkeleton';
 import { useKeyboardShortcuts, getViewerShortcuts } from '../../hooks/useKeyboardShortcuts';
 
 const SIDEBAR_WIDTH = 250;
@@ -20,6 +22,7 @@ export default function PDFViewer({ sidebarOpen, onToggleSidebar }: PDFViewerPro
     currentPage,
     scale,
     rotation,
+    isLoading,
     goToPage,
     nextPage,
     previousPage,
@@ -28,6 +31,24 @@ export default function PDFViewer({ sidebarOpen, onToggleSidebar }: PDFViewerPro
     rotate,
     closeDocument,
   } = usePDF();
+
+  // Show loading skeleton
+  if (isLoading) {
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          width: '100%',
+          height: '100%',
+          overflow: 'hidden',
+          position: 'relative',
+        }}
+      >
+        {sidebarOpen && <SidebarSkeleton />}
+        <PDFViewerSkeleton />
+      </Box>
+    );
+  }
 
   if (!document) {
     return null;

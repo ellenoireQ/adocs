@@ -45,7 +45,7 @@ export default function PDFWorkspace() {
 
   return (
     <>
-      {!document ? (
+      {!document && !isLoading ? (
         <Box sx={{ 
           width: '100%', 
           height: '100%',
@@ -61,31 +61,35 @@ export default function PDFWorkspace() {
           height: '100%',
           overflow: 'hidden',
         }}>
-          {/* PDF Toolbar */}
-          <Box sx={{ flexShrink: 0, zIndex: 10 }}>
-            <PDFToolbar
-              currentPage={currentPage}
-              totalPages={document.numPages}
-              scale={scale}
-              fileName={document.fileName}
-              onPageChange={goToPage}
-              onNextPage={nextPage}
-              onPreviousPage={previousPage}
-              onZoomIn={zoomIn}
-              onZoomOut={zoomOut}
-              onRotate={() => rotate(90)}
-              onClose={closeDocument}
-              onToggleSidebar={toggleSidebar}
-              sidebarOpen={sidebarOpen}
-            />
-          </Box>
+          {/* PDF Toolbar - only show when document is loaded */}
+          {document && (
+            <Box sx={{ flexShrink: 0, zIndex: 10 }}>
+              <PDFToolbar
+                currentPage={currentPage}
+                totalPages={document.numPages}
+                scale={scale}
+                fileName={document.fileName}
+                onPageChange={goToPage}
+                onNextPage={nextPage}
+                onPreviousPage={previousPage}
+                onZoomIn={zoomIn}
+                onZoomOut={zoomOut}
+                onRotate={() => rotate(90)}
+                onClose={closeDocument}
+                onToggleSidebar={toggleSidebar}
+                sidebarOpen={sidebarOpen}
+              />
+            </Box>
+          )}
 
-          {/* Annotation Toolbar */}
-          <Box sx={{ flexShrink: 0, px: 2, py: 1, zIndex: 10 }}>
-            <UnifiedToolbar />
-          </Box>
+          {/* Unified Toolbar - only show when document is loaded */}
+          {document && (
+            <Box sx={{ flexShrink: 0, px: 2, py: 1, zIndex: 10 }}>
+              <UnifiedToolbar />
+            </Box>
+          )}
 
-          {/* Main Content - PDF Viewer */}
+          {/* Main Content - PDF Viewer (with loading skeleton) */}
           <Box sx={{ 
             flex: 1, 
             overflow: 'hidden', 
