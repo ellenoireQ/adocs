@@ -43,34 +43,54 @@ export default function PDFWorkspace() {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}>
-      {/* PDF Toolbar - only show when document is loaded */}
-      {document && (
-        <PDFToolbar
-          currentPage={currentPage}
-          totalPages={document.numPages}
-          scale={scale}
-          fileName={document.fileName}
-          onPageChange={goToPage}
-          onNextPage={nextPage}
-          onPreviousPage={previousPage}
-          onZoomIn={zoomIn}
-          onZoomOut={zoomOut}
-          onRotate={() => rotate(90)}
-          onClose={closeDocument}
-          onToggleSidebar={toggleSidebar}
-          sidebarOpen={sidebarOpen}
-        />
-      )}
-
-      {/* Main Content */}
-      <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
-        {!document ? (
+    <>
+      {!document ? (
+        <Box sx={{ 
+          width: '100%', 
+          height: '100%',
+          display: 'flex',
+        }}>
           <PDFUploader onFileSelect={handleFileSelect} isLoading={isLoading} />
-        ) : (
-          <PDFViewer sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar} />
-        )}
-      </Box>
+        </Box>
+      ) : (
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: 'column', 
+          width: '100%', 
+          height: '100%',
+          overflow: 'hidden',
+        }}>
+          {/* PDF Toolbar */}
+          <Box sx={{ flexShrink: 0, zIndex: 10 }}>
+            <PDFToolbar
+              currentPage={currentPage}
+              totalPages={document.numPages}
+              scale={scale}
+              fileName={document.fileName}
+              onPageChange={goToPage}
+              onNextPage={nextPage}
+              onPreviousPage={previousPage}
+              onZoomIn={zoomIn}
+              onZoomOut={zoomOut}
+              onRotate={() => rotate(90)}
+              onClose={closeDocument}
+              onToggleSidebar={toggleSidebar}
+              sidebarOpen={sidebarOpen}
+            />
+          </Box>
+
+          {/* Main Content - PDF Viewer */}
+          <Box sx={{ 
+            flex: 1, 
+            overflow: 'hidden', 
+            display: 'flex',
+            minHeight: 0,
+            position: 'relative',
+          }}>
+            <PDFViewer sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar} />
+          </Box>
+        </Box>
+      )}
 
       <Snackbar
         open={snackbarOpen}
@@ -82,6 +102,6 @@ export default function PDFWorkspace() {
           {error || 'Failed to load PDF document'}
         </Alert>
       </Snackbar>
-    </Box>
+    </>
   );
 }

@@ -69,6 +69,7 @@ export default function PDFViewer({ sidebarOpen, onToggleSidebar }: PDFViewerPro
         width: '100%',
         height: '100%',
         overflow: 'hidden',
+        position: 'relative',
       }}
     >
       {/* Sidebar with Thumbnails and Outline */}
@@ -83,6 +84,8 @@ export default function PDFViewer({ sidebarOpen, onToggleSidebar }: PDFViewerPro
           p: 3,
           display: 'flex',
           justifyContent: 'center',
+          alignItems: 'flex-start',
+          position: 'relative',
         }}
       >
         <PDFPage

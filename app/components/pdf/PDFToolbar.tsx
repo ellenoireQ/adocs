@@ -86,6 +86,8 @@ export default function PDFToolbar({
         borderBottom: 1,
         borderColor: 'divider',
         gap: 1,
+        minHeight: '64px !important',
+        position: 'relative',
       }}
     >
       {/* Thumbnail sidebar toggle */}
