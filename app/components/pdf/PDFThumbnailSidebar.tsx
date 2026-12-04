@@ -58,11 +58,10 @@ export default function PDFThumbnailSidebar({ open, onClose, embedded = false }:
         '& .MuiDrawer-paper': {
           width: DRAWER_WIDTH,
           boxSizing: 'border-box',
+          position: 'relative', // Make it relative instead of fixed
         },
       }}
     >
-      <Toolbar />
-      
       <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
         <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
           Pages ({document.numPages})

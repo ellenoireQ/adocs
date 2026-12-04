@@ -1,14 +1,30 @@
 'use client';
 
 import { usePDF } from '../context/PDFContext';
-import { Alert, Snackbar } from '@mui/material';
+import { Alert, Snackbar, Box } from '@mui/material';
 import { useState } from 'react';
 import PDFUploader from './pdf/PDFUploader';
 import PDFViewer from './pdf/PDFViewer';
+import PDFToolbar from './pdf/PDFToolbar';
 
 export default function PDFWorkspace() {
-  const { document, isLoading, error, loadDocument } = usePDF();
+  const { 
+    document, 
+    isLoading, 
+    error, 
+    loadDocument,
+    currentPage,
+    scale,
+    goToPage,
+    nextPage,
+    previousPage,
+    zoomIn,
+    zoomOut,
+    rotate,
+    closeDocument,
+  } = usePDF();
   const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const handleFileSelect = async (file: File) => {
     try {
@@ -22,13 +38,39 @@ export default function PDFWorkspace() {
     setSnackbarOpen(false);
   };
 
+  const toggleSidebar = () => {
+    setSidebarOpen((prev) => !prev);
+  };
+
   return (
-    <>
-      {!document ? (
-        <PDFUploader onFileSelect={handleFileSelect} isLoading={isLoading} />
-      ) : (
-        <PDFViewer />
+    <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}>
+      {/* PDF Toolbar - only show when document is loaded */}
+      {document && (
+        <PDFToolbar
+          currentPage={currentPage}
+          totalPages={document.numPages}
+          scale={scale}
+          fileName={document.fileName}
+          onPageChange={goToPage}
+          onNextPage={nextPage}
+          onPreviousPage={previousPage}
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onRotate={() => rotate(90)}
+          onClose={closeDocument}
+          onToggleSidebar={toggleSidebar}
+          sidebarOpen={sidebarOpen}
+        />
       )}
+
+      {/* Main Content */}
+      <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
+        {!document ? (
+          <PDFUploader onFileSelect={handleFileSelect} isLoading={isLoading} />
+        ) : (
+          <PDFViewer sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar} />
+        )}
+      </Box>
 
       <Snackbar
         open={snackbarOpen}
@@ -40,6 +82,6 @@ export default function PDFWorkspace() {
           {error || 'Failed to load PDF document'}
         </Alert>
       </Snackbar>
-    </>
+    </Box>
   );
 }

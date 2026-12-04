@@ -43,7 +43,7 @@ export default function PDFPage({
         // Calculate viewport with scale and rotation
         const viewport = page.getViewport({ scale, rotation });
 
-        // Prepare canvas
+        // Prepare canvas with high DPI support
         const canvas = canvasRef.current;
         const context = canvas.getContext('2d');
         
@@ -51,8 +51,19 @@ export default function PDFPage({
           throw new Error('Could not get canvas context');
         }
 
-        canvas.height = viewport.height;
-        canvas.width = viewport.width;
+        // Get device pixel ratio for sharp rendering
+        const dpr = window.devicePixelRatio || 1;
+        
+        // Set canvas size with DPI scaling
+        canvas.width = viewport.width * dpr;
+        canvas.height = viewport.height * dpr;
+        
+        // Set CSS size (actual display size)
+        canvas.style.width = `${viewport.width}px`;
+        canvas.style.height = `${viewport.height}px`;
+        
+        // Scale context to match DPI
+        context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         // Render PDF page
         renderTask = page.render({

@@ -1,16 +1,20 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Box } from '@mui/material';
 import { usePDF } from '../../context/PDFContext';
-import PDFToolbar from './PDFToolbar';
 import PDFPage from './PDFPage';
 import PDFSidebar from './PDFSidebar';
 import { useKeyboardShortcuts, getViewerShortcuts } from '../../hooks/useKeyboardShortcuts';
 
 const SIDEBAR_WIDTH = 250;
 
-export default function PDFViewer() {
+interface PDFViewerProps {
+  sidebarOpen: boolean;
+  onToggleSidebar: () => void;
+}
+
+export default function PDFViewer({ sidebarOpen, onToggleSidebar }: PDFViewerProps) {
   const {
     document,
     currentPage,
@@ -25,15 +29,9 @@ export default function PDFViewer() {
     closeDocument,
   } = usePDF();
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-
   if (!document) {
     return null;
   }
-
-  const toggleSidebar = () => {
-    setSidebarOpen((prev) => !prev);
-  };
 
   const goToFirstPage = () => goToPage(1);
   const goToLastPage = () => goToPage(document.numPages);
@@ -50,7 +48,7 @@ export default function PDFViewer() {
     zoomOut,
     rotateClockwise,
     rotateCounterClockwise,
-    toggleSidebar,
+    toggleSidebar: onToggleSidebar,
     closeDocument,
   }), [
     nextPage,
@@ -58,6 +56,7 @@ export default function PDFViewer() {
     zoomIn,
     zoomOut,
     closeDocument,
+    onToggleSidebar,
     document.numPages,
   ]);
 
@@ -67,59 +66,31 @@ export default function PDFViewer() {
     <Box
       sx={{
         display: 'flex',
-        flexDirection: 'column',
         width: '100%',
         height: '100%',
+        overflow: 'hidden',
       }}
     >
-      {/* Toolbar */}
-      <PDFToolbar
-        currentPage={currentPage}
-        totalPages={document.numPages}
-        scale={scale}
-        fileName={document.fileName}
-        onPageChange={goToPage}
-        onNextPage={nextPage}
-        onPreviousPage={previousPage}
-        onZoomIn={zoomIn}
-        onZoomOut={zoomOut}
-        onRotate={rotateClockwise}
-        onClose={closeDocument}
-        onToggleSidebar={toggleSidebar}
-        sidebarOpen={sidebarOpen}
-      />
+      {/* Sidebar with Thumbnails and Outline */}
+      {sidebarOpen && <PDFSidebar open={sidebarOpen} onClose={onToggleSidebar} />}
 
-      {/* Main workspace with sidebar */}
+      {/* PDF Display Area */}
       <Box
         sx={{
-          display: 'flex',
           flex: 1,
-          overflow: 'hidden',
+          overflow: 'auto',
+          bgcolor: 'grey.200',
+          p: 3,
+          display: 'flex',
+          justifyContent: 'center',
         }}
       >
-        {/* Sidebar with Thumbnails and Outline */}
-        <PDFSidebar open={sidebarOpen} onClose={toggleSidebar} />
-
-        {/* PDF Display Area */}
-        <Box
-          sx={{
-            flex: 1,
-            overflow: 'auto',
-            bgcolor: 'grey.200',
-            p: 3,
-            display: 'flex',
-            justifyContent: 'center',
-            transition: 'margin 0.3s',
-            marginLeft: sidebarOpen ? `${SIDEBAR_WIDTH}px` : 0,
-          }}
-        >
-          <PDFPage
-            documentProxy={document.proxy}
-            pageNumber={currentPage}
-            scale={scale}
-            rotation={rotation}
-          />
-        </Box>
+        <PDFPage
+          documentProxy={document.proxy}
+          pageNumber={currentPage}
+          scale={scale}
+          rotation={rotation}
+        />
       </Box>
     </Box>
   );

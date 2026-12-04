@@ -3,12 +3,10 @@
 import { useState } from 'react';
 import {
   Box,
-  Drawer,
   IconButton,
   Divider,
   Tabs,
   Tab,
-  Toolbar,
 } from '@mui/material';
 import {
   Close as CloseIcon,
@@ -34,22 +32,21 @@ export default function PDFSidebar({ open, onClose }: PDFSidebarProps) {
     setActiveTab(newValue);
   };
 
+  if (!open) return null;
+
   return (
-    <Drawer
-      variant="persistent"
-      anchor="left"
-      open={open}
+    <Box
       sx={{
         width: DRAWER_WIDTH,
         flexShrink: 0,
-        '& .MuiDrawer-paper': {
-          width: DRAWER_WIDTH,
-          boxSizing: 'border-box',
-        },
+        height: '100%',
+        borderRight: 1,
+        borderColor: 'divider',
+        bgcolor: 'background.paper',
+        display: 'flex',
+        flexDirection: 'column',
       }}
     >
-      <Toolbar />
-      
       <Box sx={{ display: 'flex', alignItems: 'center', px: 1, py: 0.5 }}>
         <Tabs
           value={activeTab}
@@ -88,6 +85,6 @@ export default function PDFSidebar({ open, onClose }: PDFSidebarProps) {
         {activeTab === 'thumbnails' && <PDFThumbnailSidebar open={open} onClose={onClose} embedded />}
         {activeTab === 'outline' && <PDFOutlinePanel />}
       </Box>
-    </Drawer>
+    </Box>
   );
 }
