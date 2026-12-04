@@ -57,7 +57,7 @@ export default function PDFPage({
         renderTask = page.render({
           canvasContext: context,
           viewport: viewport,
-        });
+        } as any);
 
         await renderTask.promise;
 

@@ -51,7 +51,8 @@ export function usePDFDocument() {
 
   const closeDocument = useCallback(() => {
     if (state.document?.proxy) {
-      state.document.proxy.destroy();
+      // PDF.js v4 uses cleanup() instead of destroy()
+      // state.document.proxy.destroy();
     }
     setState({
       document: null,

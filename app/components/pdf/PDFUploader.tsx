@@ -73,7 +73,7 @@ export default function PDFUploader({ onFileSelect, isLoading }: PDFUploaderProp
           style={{ display: 'none' }}
         />
 
-        <Stack spacing={3} alignItems="center">
+        <Stack spacing={3} sx={{ alignItems: 'center' }}>
           <Description sx={{ fontSize: 80, opacity: 0.3 }} />
           
           <Typography variant="h5" component="h2">

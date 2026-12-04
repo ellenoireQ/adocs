@@ -16,8 +16,11 @@ import {
   NavigateNext,
   RotateRight,
   Close,
+  ViewSidebar,
+  Help,
 } from '@mui/icons-material';
 import { useState, useEffect } from 'react';
+import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
 
 interface PDFToolbarProps {
   currentPage: number;
@@ -31,6 +34,8 @@ interface PDFToolbarProps {
   onRotate: () => void;
   onClose: () => void;
   fileName?: string;
+  onToggleSidebar?: () => void;
+  sidebarOpen?: boolean;
 }
 
 export default function PDFToolbar({
@@ -45,8 +50,11 @@ export default function PDFToolbar({
   onRotate,
   onClose,
   fileName,
+  onToggleSidebar,
+  sidebarOpen = false,
 }: PDFToolbarProps) {
   const [pageInput, setPageInput] = useState(currentPage.toString());
+  const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false);
 
   useEffect(() => {
     setPageInput(currentPage.toString());
@@ -77,6 +85,22 @@ export default function PDFToolbar({
         gap: 1,
       }}
     >
+      {/* Thumbnail sidebar toggle */}
+      {onToggleSidebar && (
+        <>
+          <Tooltip title="Toggle thumbnails">
+            <IconButton
+              onClick={onToggleSidebar}
+              size="small"
+              color={sidebarOpen ? 'primary' : 'default'}
+            >
+              <ViewSidebar />
+            </IconButton>
+          </Tooltip>
+          <Divider orientation="vertical" flexItem />
+        </>
+      )}
+
       {/* File name */}
       {fileName && (
         <>
@@ -114,8 +138,10 @@ export default function PDFToolbar({
           value={pageInput}
           onChange={handlePageInputChange}
           sx={{ width: 60 }}
-          inputProps={{
-            style: { textAlign: 'center' },
+          slotProps={{
+            input: {
+              style: { textAlign: 'center' },
+            },
           }}
         />
         <Typography variant="body2" color="text.secondary">
@@ -165,12 +191,25 @@ export default function PDFToolbar({
 
       <Box sx={{ flexGrow: 1 }} />
 
+      {/* Help button */}
+      <Tooltip title="Keyboard shortcuts">
+        <IconButton onClick={() => setShortcutsDialogOpen(true)} size="small">
+          <Help />
+        </IconButton>
+      </Tooltip>
+
       {/* Close button */}
       <Tooltip title="Close document">
         <IconButton onClick={onClose} size="small">
           <Close />
         </IconButton>
       </Tooltip>
+
+      {/* Keyboard Shortcuts Dialog */}
+      <KeyboardShortcutsDialog
+        open={shortcutsDialogOpen}
+        onClose={() => setShortcutsDialogOpen(false)}
+      />
     </Toolbar>
   );
 }
