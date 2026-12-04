@@ -4,6 +4,8 @@ const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 ).replace(/\/+$/, '');
 
+export type PDFCompressionProfile = 'balanced' | 'strong';
+
 function isPDFInspectionResponse(value: unknown): value is PDFInspectionResponse {
   if (!value || typeof value !== 'object') return false;
   const report = value as Partial<PDFInspectionResponse>;
@@ -61,6 +63,32 @@ export async function convertPDFToWordWithAPI(file: File): Promise<Blob> {
       typeof payload.detail === 'string'
         ? payload.detail
         : `PDF conversion failed (${response.status}).`;
+    throw new Error(detail);
+  }
+
+  return response.blob();
+}
+
+export async function compressPDFWithAPI(
+  file: File,
+  profile: PDFCompressionProfile,
+): Promise<Blob> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('profile', profile);
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/pdf/compress`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => null);
+    const detail =
+      payload && typeof payload === 'object' && 'detail' in payload &&
+      typeof payload.detail === 'string'
+        ? payload.detail
+        : `PDF compression failed (${response.status}).`;
     throw new Error(detail);
   }
 

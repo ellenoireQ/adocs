@@ -38,6 +38,7 @@ import {
   Help,
   Close,
   FileDownloadOutlined,
+  MoreHoriz,
   // Inspector
   Info as InfoIcon,
 } from '@mui/icons-material';
@@ -51,6 +52,7 @@ import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
 import PDFSearchDialog from './PDFSearchDialog';
 import PageManagerDialog from './PageManagerDialog';
 import PDFToWordButton from './PDFToWordButton';
+import PDFOperationsDialog from './PDFOperationsDialog';
 
 const toolGroupSx = {
   '& .MuiToggleButton-root': {
@@ -111,6 +113,7 @@ export default function UnifiedToolbar({
   const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false);
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [pageManagerOpen, setPageManagerOpen] = useState(false);
+  const [pdfOperationsOpen, setPdfOperationsOpen] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
 
@@ -506,6 +509,16 @@ export default function UnifiedToolbar({
         </IconButton>
       </Tooltip>
 
+      <Tooltip title="Merge, split, or compress PDFs">
+        <IconButton
+          size="small"
+          onClick={() => setPdfOperationsOpen(true)}
+          aria-label="PDF operations"
+        >
+          <MoreHoriz fontSize="small" />
+        </IconButton>
+      </Tooltip>
+
       <Tooltip title="Search in document">
         <IconButton
           size="small"
@@ -598,6 +611,10 @@ export default function UnifiedToolbar({
       <PageManagerDialog
         open={pageManagerOpen}
         onClose={() => setPageManagerOpen(false)}
+      />
+      <PDFOperationsDialog
+        open={pdfOperationsOpen}
+        onClose={() => setPdfOperationsOpen(false)}
       />
     </Box>
   );

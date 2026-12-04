@@ -1,13 +1,15 @@
 import os
 import re
 from pathlib import PurePosixPath
+from typing import Literal
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import Response
 from starlette.concurrency import run_in_threadpool
 
 from app.schemas import PDFInspectionResponse
+from app.services.pdf_compression import compress_pdf
 from app.services.pdf_to_word import (
     NoExtractableContentError,
     convert_pdf_to_word,
@@ -140,5 +142,40 @@ async def convert_uploaded_pdf_to_word(
         ),
         headers={
             "Content-Disposition": f'attachment; filename="{safe_stem}_converted.docx"'
+        },
+    )
+
+
+@app.post("/api/v1/pdf/compress")
+async def compress_uploaded_pdf(
+    file: UploadFile = File(...),
+    profile: Literal["balanced", "strong"] = Form("balanced"),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+
+    try:
+        compressed_content = await run_in_threadpool(
+            compress_pdf,
+            content,
+            profile,
+            MAX_PDF_PAGES,
+        )
+    except EncryptedPDFError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except InvalidPDFError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except PDFPageLimitError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+
+    safe_stem = (
+        re.sub(r"[^A-Za-z0-9._-]+", "_", PurePosixPath(file_name).stem).strip("._-")
+        or "document"
+    )
+    return Response(
+        content=compressed_content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_stem}_compressed.pdf"',
+            "X-Original-Size": str(len(content)),
         },
     )

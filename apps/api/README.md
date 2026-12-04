@@ -1,7 +1,7 @@
 # PaperMind Python API
 
-FastAPI backend for PDF inspection. Uploaded documents are processed in memory
-and are not stored.
+FastAPI backend for PDF inspection and processing. Uploaded documents are
+processed in memory and are not stored.
 
 ## Setup
 
@@ -23,9 +23,13 @@ is at `http://localhost:8000/docs`.
   receive document metadata, page dimensions, and basic statistics.
 - `POST /api/v1/pdf/convert-to-word` - upload a PDF as multipart field `file`
   and download a `.docx` with best-effort page layout, text, and embedded images.
+- `POST /api/v1/pdf/compress` - upload a PDF as multipart field `file`, optionally
+  set `profile` to `balanced` or `strong`, and download an optimized PDF. Image
+  compression can reduce image detail; text and vector content are retained.
 
-Both PDF endpoints accept `.pdf` files up to 25 MB and 1,000 pages. Encrypted
-PDFs are not supported. Conversion approximates page dimensions and the
+PDF endpoints accept `.pdf` files up to 25 MB and 1,000 pages. Encrypted
+PDFs are not supported. Uploaded files are processed in memory and are not stored.
+Conversion approximates page dimensions and the
 position, size, and basic styling of extracted text and images; exact layout
 fidelity is not guaranteed. Image-only scanned pages are included as images but
 do not become editable text. Configure allowed browser origins with the

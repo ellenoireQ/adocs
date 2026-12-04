@@ -77,6 +77,14 @@ images. - Text coordinates. - Object information and document structure.
 **Document analysis** - Word and character counts. - Page statistics. -
 Document comparison. - Text extraction. - Metadata validation.
 
+### 2.4 PDF File Tools
+
+-   Merge PDF files and choose their page order.
+-   Extract selected pages or page ranges into separate PDFs.
+-   Compress image-heavy PDFs while preserving searchable text and vector
+    content.
+-   Convert a PDF to Word and add a signature in the PDF editor.
+
 ------------------------------------------------------------------------
 
 ## 3. Technology Stack
