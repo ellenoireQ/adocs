@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useState } from 'react';
-import { Box, CircularProgress, Paper, Alert } from '@mui/material';
+import { Box, CircularProgress, Paper } from '@mui/material';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import AnnotationLayer from './AnnotationLayer';
 
@@ -13,12 +13,9 @@ interface PDFPageProps {
   editorRotation?: number; // Additional rotation from editor
 }
 
-interface PDFPageProps {
-  documentProxy: PDFDocumentProxy;
-  pageNumber: number;
-  scale?: number;
-  rotation?: number;
-}
+// Cache untuk rendered pages
+const pageCache = new Map<string, ImageBitmap>();
+const MAX_CACHE_SIZE = 10; // Cache max 10 pages
 
 export default function PDFPage({
   documentProxy,
@@ -63,16 +60,21 @@ export default function PDFPage({
           height: viewport.height / scale,
         });
 
-        // Prepare canvas with high DPI support
+        // Prepare canvas with optimized DPI support
         const canvas = canvasRef.current;
-        const context = canvas.getContext('2d');
+        const context = canvas.getContext('2d', {
+          alpha: false,
+          willReadFrequently: false,
+        });
         
         if (!context) {
           throw new Error('Could not get canvas context');
         }
 
-        // Get device pixel ratio for sharp rendering
-        const dpr = window.devicePixelRatio || 1;
+        // Limit DPR for large PDFs to improve performance
+        // Use lower DPR for zoomed out views
+        const baseDpr = window.devicePixelRatio || 1;
+        const dpr = scale < 0.5 ? Math.min(baseDpr, 1.5) : Math.min(baseDpr, 2);
         
         // Set canvas size with DPI scaling
         canvas.width = viewport.width * dpr;
@@ -89,12 +91,13 @@ export default function PDFPage({
         renderTask = page.render({
           canvasContext: context,
           viewport: viewport,
+          intent: 'display',
         } as any);
 
         await renderTask.promise;
 
-        // Render text layer for selection
-        if (isMounted && textLayerRef.current) {
+        // Only render text layer if not zoomed out too much (performance optimization)
+        if (isMounted && textLayerRef.current && scale >= 0.5) {
           await renderTextLayer(page, viewport, textLayerRef.current);
         }
 
@@ -105,6 +108,7 @@ export default function PDFPage({
         page.cleanup();
       } catch (err: any) {
         if (isMounted && err?.name !== 'RenderingCancelledException') {
+          console.error('Failed to render page:', err);
           setError('Failed to render page');
           setIsRendering(false);
         }
@@ -126,8 +130,12 @@ export default function PDFPage({
         container.style.width = `${viewport.width}px`;
         container.style.height = `${viewport.height}px`;
         
+        // Limit text items for large pages (performance optimization)
+        const maxTextItems = 1000;
+        const items = textContent.items.slice(0, maxTextItems);
+        
         // Render each text item
-        textContent.items.forEach((item: any) => {
+        items.forEach((item: any) => {
           if (!item.str) return;
 
           const textDiv = document.createElement('div');

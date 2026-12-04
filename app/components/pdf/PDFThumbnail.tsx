@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, memo } from 'react';
 import { Box, Paper, Typography, CircularProgress } from '@mui/material';
 import type { PDFPageProxy } from 'pdfjs-dist';
 import type { PDFDocument } from '../../types/pdf.types';
@@ -12,7 +12,10 @@ interface PDFThumbnailProps {
   onClick: () => void;
 }
 
-export default function PDFThumbnail({
+// Cache untuk menyimpan rendered thumbnails
+const thumbnailCache = new Map<string, string>();
+
+function PDFThumbnail({
   document,
   pageNumber,
   isActive,
@@ -21,46 +24,72 @@ export default function PDFThumbnail({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [imageData, setImageData] = useState<string | null>(null);
 
   useEffect(() => {
     let isCancelled = false;
+    let renderTask: any = null;
 
     const renderThumbnail = async () => {
       if (!canvasRef.current) return;
 
       try {
+        // Check cache first
+        const cacheKey = `${document.fileName}-${pageNumber}`;
+        const cached = thumbnailCache.get(cacheKey);
+        
+        if (cached) {
+          setImageData(cached);
+          setIsLoading(false);
+          return;
+        }
+
         setIsLoading(true);
         setError(null);
 
         const page: PDFPageProxy = await document.proxy.getPage(pageNumber);
         
-        if (isCancelled) return;
+        if (isCancelled) {
+          page.cleanup();
+          return;
+        }
 
-        const viewport = page.getViewport({ scale: 0.2 }); // Small scale for thumbnails
+        // Smaller scale for better performance
+        const viewport = page.getViewport({ scale: 0.15 });
         const canvas = canvasRef.current;
-        const context = canvas.getContext('2d');
+        const context = canvas.getContext('2d', { 
+          alpha: false,
+          willReadFrequently: false 
+        });
 
         if (!context) {
           throw new Error('Failed to get canvas context');
         }
 
+        // Set canvas size without DPR scaling for thumbnails
         canvas.width = viewport.width;
         canvas.height = viewport.height;
 
         const renderContext = {
           canvasContext: context,
           viewport: viewport,
+          intent: 'thumbnail', // Hint to PDF.js for optimization
         };
 
-        await page.render(renderContext as any).promise;
+        renderTask = page.render(renderContext as any);
+        await renderTask.promise;
 
         if (!isCancelled) {
+          // Convert to data URL and cache it
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+          thumbnailCache.set(cacheKey, dataUrl);
+          setImageData(dataUrl);
           setIsLoading(false);
         }
 
         page.cleanup();
-      } catch (err) {
-        if (!isCancelled) {
+      } catch (err: any) {
+        if (!isCancelled && err?.name !== 'RenderingCancelledException') {
           console.error(`Failed to render thumbnail for page ${pageNumber}:`, err);
           setError('Render failed');
           setIsLoading(false);
@@ -72,6 +101,9 @@ export default function PDFThumbnail({
 
     return () => {
       isCancelled = true;
+      if (renderTask) {
+        renderTask.cancel();
+      }
     };
   }, [document, pageNumber]);
 
@@ -118,14 +150,27 @@ export default function PDFThumbnail({
             {error}
           </Typography>
         )}
-        <canvas
-          ref={canvasRef}
-          style={{
-            maxWidth: '100%',
-            height: 'auto',
-            display: isLoading ? 'none' : 'block',
-          }}
-        />
+        {/* Use img tag for cached images, canvas for initial render */}
+        {imageData ? (
+          <img
+            src={imageData}
+            alt={`Page ${pageNumber}`}
+            style={{
+              maxWidth: '100%',
+              height: 'auto',
+              display: 'block',
+            }}
+          />
+        ) : (
+          <canvas
+            ref={canvasRef}
+            style={{
+              maxWidth: '100%',
+              height: 'auto',
+              display: isLoading ? 'none' : 'block',
+            }}
+          />
+        )}
       </Box>
       <Typography
         variant="caption"
@@ -137,3 +182,5 @@ export default function PDFThumbnail({
     </Paper>
   );
 }
+
+export default memo(PDFThumbnail);

@@ -1,11 +1,10 @@
 'use client';
 
-import { Box, Drawer, IconButton, Divider, Typography, Toolbar } from '@mui/material';
+import { Box, Drawer, IconButton, Divider, Typography } from '@mui/material';
 import { Close as CloseIcon } from '@mui/icons-material';
 import { usePDF } from '../../context/PDFContext';
-import { usePDFEditor } from '../../context/PDFEditorContext';
 import { useLivePageState } from '../../hooks/useLivePageState';
-import PDFThumbnail from './PDFThumbnail';
+import VirtualizedThumbnailList from './VirtualizedThumbnailList';
 
 interface PDFThumbnailSidebarProps {
   open: boolean;
@@ -16,86 +15,39 @@ interface PDFThumbnailSidebarProps {
 const DRAWER_WIDTH = 200;
 
 export default function PDFThumbnailSidebar({ open, onClose, embedded = false }: PDFThumbnailSidebarProps) {
-  const { document, currentPage, goToPage } = usePDF();
-  const { editState } = usePDFEditor();
-  const { activePages, totalActivePages } = useLivePageState();
+  const { document } = usePDF();
+  const { totalActivePages } = useLivePageState();
 
   if (!document) return null;
 
   const content = (
     <Box
       sx={{
-        p: 1,
         display: 'flex',
         flexDirection: 'column',
-        gap: 1,
+        height: '100%',
       }}
     >
-      {activePages.map((actualPageNumber, displayIndex) => {
-        const displayPageNumber = displayIndex + 1; // 1-based display index
-        const isActive = currentPage === displayPageNumber;
-        const isDeleted = editState.deletedPages.has(actualPageNumber);
-        
-        return (
-          <Box
-            key={actualPageNumber}
-            sx={{
-              opacity: isDeleted ? 0.5 : 1,
-              position: 'relative',
-            }}
-          >
-            {/* Display position label */}
-            <Typography
-              variant="caption"
-              sx={{
-                position: 'absolute',
-                top: 4,
-                left: 4,
-                zIndex: 2,
-                bgcolor: isActive ? 'primary.main' : 'background.paper',
-                color: isActive ? 'primary.contrastText' : 'text.primary',
-                px: 0.5,
-                py: 0.25,
-                borderRadius: 0.5,
-                fontWeight: 'bold',
-                fontSize: '0.7rem',
-                boxShadow: 1,
-              }}
-            >
-              {displayPageNumber}
-            </Typography>
-            
-            {/* Original page number label (if different) */}
-            {actualPageNumber !== displayPageNumber && (
-              <Typography
-                variant="caption"
-                sx={{
-                  position: 'absolute',
-                  top: 4,
-                  right: 4,
-                  zIndex: 2,
-                  bgcolor: 'info.main',
-                  color: 'info.contrastText',
-                  px: 0.5,
-                  py: 0.25,
-                  borderRadius: 0.5,
-                  fontSize: '0.65rem',
-                  boxShadow: 1,
-                }}
-              >
-                orig: {actualPageNumber}
-              </Typography>
-            )}
-            
-            <PDFThumbnail
-              document={document}
-              pageNumber={actualPageNumber}
-              isActive={isActive}
-              onClick={() => goToPage(displayPageNumber)}
-            />
-          </Box>
-        );
-      })}
+      <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
+        <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
+          Pages ({totalActivePages}/{document.numPages})
+        </Typography>
+        {!embedded && (
+          <IconButton size="small" onClick={onClose}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        )}
+      </Box>
+      
+      <Divider />
+      
+      {/* Virtualized list for better performance */}
+      <Box sx={{ flex: 1 }}>
+        <VirtualizedThumbnailList 
+          width={DRAWER_WIDTH} 
+          height={window.innerHeight - 100} // Adjust based on header/toolbar height
+        />
+      </Box>
     </Box>
   );
 
@@ -120,20 +72,7 @@ export default function PDFThumbnailSidebar({ open, onClose, embedded = false }:
         },
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
-        <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
-          Pages ({totalActivePages}/{document.numPages})
-        </Typography>
-        <IconButton size="small" onClick={onClose}>
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </Box>
-      
-      <Divider />
-      
-      <Box sx={{ overflow: 'auto' }}>
-        {content}
-      </Box>
+      {content}
     </Drawer>
   );
 }
