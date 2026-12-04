@@ -50,7 +50,7 @@ body {
 }
 
 .textLayer ::selection {
-  background: rgb(0 0 255 / 25%);
+  background: rgb(0 0 0 / 18%);
   color: transparent;
 }
 

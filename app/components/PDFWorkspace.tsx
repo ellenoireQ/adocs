@@ -101,7 +101,6 @@ export default function PDFWorkspace({ initialTool }: PDFWorkspaceProps) {
                 borderBottom: 1,
                 borderColor: 'divider',
                 bgcolor: 'background.paper',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.035)',
               }}
             >
               <PDFToolbar
@@ -118,7 +117,13 @@ export default function PDFWorkspace({ initialTool }: PDFWorkspaceProps) {
                 sidebarOpen={sidebarOpen}
               />
               <Divider />
-              <Box sx={{ px: { xs: 1, sm: 1.5 }, py: 0.75 }}>
+              <Box
+                sx={{
+                  px: { xs: 1, sm: 1.5 },
+                  py: 0.75,
+                  bgcolor: 'background.default',
+                }}
+              >
                 <UnifiedToolbar
                   onToggleInspector={toggleInspector}
                   inspectorOpen={inspectorOpen}

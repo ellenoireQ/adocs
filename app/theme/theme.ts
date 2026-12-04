@@ -134,14 +134,18 @@ export const lightTheme = createTheme({
       contrastText: '#fff',
     },
     background: {
-      default: '#f5f5f4',
+      default: '#f4f4f4',
       paper: '#ffffff',
     },
     text: {
       primary: '#171717',
-      secondary: '#737373',
+      secondary: '#666666',
     },
-    divider: '#e5e5e5',
+    divider: '#dedede',
+    error: { main: '#404040', light: '#f2f2f2', dark: '#171717', contrastText: '#ffffff' },
+    warning: { main: '#404040', light: '#f2f2f2', dark: '#171717', contrastText: '#ffffff' },
+    info: { main: '#404040', light: '#f2f2f2', dark: '#171717', contrastText: '#ffffff' },
+    success: { main: '#404040', light: '#f2f2f2', dark: '#171717', contrastText: '#ffffff' },
     action: {
       hover: 'rgba(0, 0, 0, 0.04)',
       selected: 'rgba(0, 0, 0, 0.08)',
@@ -174,6 +178,10 @@ export const darkTheme = createTheme({
       secondary: '#a3a3a3',
     },
     divider: '#303030',
+    error: { main: '#d4d4d4', light: '#303030', dark: '#ffffff', contrastText: '#111111' },
+    warning: { main: '#d4d4d4', light: '#303030', dark: '#ffffff', contrastText: '#111111' },
+    info: { main: '#d4d4d4', light: '#303030', dark: '#ffffff', contrastText: '#111111' },
+    success: { main: '#d4d4d4', light: '#303030', dark: '#ffffff', contrastText: '#111111' },
     action: {
       hover: 'rgba(255, 255, 255, 0.06)',
       selected: 'rgba(255, 255, 255, 0.12)',

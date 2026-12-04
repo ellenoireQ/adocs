@@ -5,10 +5,10 @@ import { Box, Button, Typography, Paper, Stack } from '@mui/material';
 import {
   ArticleOutlined,
   BorderColorOutlined,
-  Description,
   ManageSearch,
   UploadFile,
 } from '@mui/icons-material';
+import { FileText } from 'lucide-react';
 
 interface PDFUploaderProps {
   onFileSelect: (file: File) => void;
@@ -76,7 +76,7 @@ export default function PDFUploader({
       <Box
         sx={{
           width: '100%',
-          maxWidth: 1040,
+          maxWidth: 1000,
           display: 'grid',
           gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(320px, 0.82fr)' },
           alignItems: 'center',
@@ -104,14 +104,14 @@ export default function PDFUploader({
                 lineHeight: 1.08,
               }}
             >
-              A closer look at every PDF.
+              Open a PDF to edit
             </Typography>
             <Typography
               variant="body1"
               color="text.secondary"
               sx={{ mt: 2, maxWidth: 420, lineHeight: 1.7 }}
             >
-              Read, annotate, and inspect a document in one focused workspace.
+              Read pages, add signatures, reorganize, or inspect a PDF in one workspace.
             </Typography>
           </Box>
 
@@ -150,7 +150,7 @@ export default function PDFUploader({
           variant="outlined"
           sx={{
             p: { xs: 3, sm: 4 },
-            minHeight: 320,
+            minHeight: 360,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -161,6 +161,7 @@ export default function PDFUploader({
             borderColor: dragActive ? 'primary.main' : 'divider',
             bgcolor: dragActive ? 'action.selected' : 'background.paper',
             borderRadius: 2,
+            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.06)',
             transition: 'border-color 160ms ease, background-color 160ms ease',
           }}
         >
@@ -180,13 +181,14 @@ export default function PDFUploader({
                 display: 'grid',
                 placeItems: 'center',
                 border: 1,
-                borderColor: dragActive ? 'primary.main' : 'divider',
+                borderColor: dragActive ? 'primary.main' : 'primary.light',
                 borderRadius: 1.5,
-                color: 'text.primary',
+                color: 'primary.main',
+                bgcolor: 'action.selected',
                 transition: 'border-color 160ms ease',
               }}
             >
-              <Description />
+              <FileText size={24} strokeWidth={1.8} aria-hidden="true" />
             </Box>
 
             <Box>

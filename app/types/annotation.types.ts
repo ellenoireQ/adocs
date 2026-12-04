@@ -13,12 +13,12 @@ export type AnnotationType =
   | 'arrow' 
   | 'text';
 
-export type AnnotationColor = 
-  | 'yellow' 
-  | 'green' 
-  | 'blue' 
-  | 'red' 
-  | 'purple' 
+export type AnnotationColor =
+  | 'yellow'
+  | 'green'
+  | 'blue'
+  | 'red'
+  | 'purple'
   | 'orange'
   | 'black'
   | 'white';

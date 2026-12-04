@@ -21,7 +21,7 @@ interface PDFSidebarProps {
   onClose: () => void;
 }
 
-const DRAWER_WIDTH = 240;
+const DRAWER_WIDTH = 248;
 
 type SidebarTab = 'thumbnails' | 'outline';
 
@@ -47,7 +47,7 @@ export default function PDFSidebar({ open, onClose }: PDFSidebarProps) {
         flexDirection: 'column',
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', px: 1, py: 0.5 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', px: 1.25, py: 0.5, minHeight: 52 }}>
         <Tabs
           value={activeTab}
           onChange={handleTabChange}

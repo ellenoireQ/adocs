@@ -6,6 +6,7 @@ import {
   ToggleButton,
   Divider,
   Select,
+  SelectChangeEvent,
   MenuItem,
   Tooltip,
   IconButton,
@@ -48,6 +49,7 @@ import { usePDFEditor } from '../../context/PDFEditorContext';
 import { usePDF } from '../../context/PDFContext';
 import { AnnotationType, AnnotationColor, ANNOTATION_COLORS } from '../../types/annotation.types';
 import { PDFViewMode } from '../../hooks/usePDFViewMode';
+import { createPDFBlob } from '../../lib/pdf-tools';
 import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
 import PDFSearchDialog from './PDFSearchDialog';
 import PageManagerDialog from './PageManagerDialog';
@@ -55,12 +57,21 @@ import PDFToWordButton from './PDFToWordButton';
 import PDFOperationsDialog from './PDFOperationsDialog';
 
 const toolGroupSx = {
+  p: 0.25,
+  border: 1,
+  borderColor: 'divider',
+  borderRadius: 1.5,
+  bgcolor: 'background.paper',
   '& .MuiToggleButton-root': {
     px: 0.75,
     py: 0.75,
+    minWidth: 36,
+    minHeight: 36,
+    border: 0,
+    borderRadius: 1,
     color: 'text.secondary',
     '&.Mui-selected': {
-      color: 'text.primary',
+      color: 'primary.main',
       bgcolor: 'action.selected',
     },
     '&:hover': {
@@ -68,6 +79,12 @@ const toolGroupSx = {
     },
   },
 };
+
+type ToolbarAnnotationType = AnnotationType | 'select';
+
+function isAnnotationColor(value: string): value is AnnotationColor {
+  return Object.keys(ANNOTATION_COLORS).includes(value);
+}
 
 interface UnifiedToolbarProps {
   onToggleInspector?: () => void;
@@ -121,12 +138,22 @@ export default function UnifiedToolbar({
   const pageRotation = editState.rotatedPages.get(currentPage) || 0;
 
   // Annotation handlers
-  const handleToolChange = (_event: React.MouseEvent<HTMLElement>, value: AnnotationType | null) => {
-    setAnnotationType(value);
+  const handleToolChange = (
+    _event: React.MouseEvent<HTMLElement>,
+    value: ToolbarAnnotationType | null,
+  ) => {
+    if (value === 'select') {
+      setAnnotationType(null);
+    } else if (value !== null) {
+      setAnnotationType(value);
+    }
   };
 
-  const handleColorChange = (event: any) => {
-    setAnnotationColor(event.target.value as AnnotationColor);
+  const handleColorChange = (event: SelectChangeEvent<AnnotationColor>) => {
+    const color = event.target.value;
+    if (isAnnotationColor(color)) {
+      setAnnotationColor(color);
+    }
   };
 
   const handleDeleteAnnotation = () => {
@@ -228,7 +255,7 @@ export default function UnifiedToolbar({
       const originalBytes = new Uint8Array(arrayBuffer);
       const modifiedBytes = await exportPDF(originalBytes);
 
-      const blob = new Blob([modifiedBytes], { type: 'application/pdf' });
+      const blob = createPDFBlob(modifiedBytes);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -250,19 +277,20 @@ export default function UnifiedToolbar({
       sx={{
         display: 'flex',
         alignItems: 'center',
-        gap: 0.75,
+        gap: 1,
         flexWrap: 'wrap',
+        minHeight: 48,
       }}
     >
       <ToggleButtonGroup
-        value={currentTool.type}
+        value={currentTool.type ?? 'select'}
         exclusive
         onChange={handleToolChange}
         size="small"
         aria-label="Selection tool"
         sx={toolGroupSx}
       >
-        <ToggleButton value={null as any} aria-label="Select or pan">
+        <ToggleButton value="select" aria-label="Select or pan">
           <Tooltip title="Select / Pan" enterDelay={300}>
             <PanTool fontSize="small" />
           </Tooltip>
@@ -272,7 +300,7 @@ export default function UnifiedToolbar({
       <Divider orientation="vertical" flexItem />
 
       <ToggleButtonGroup
-        value={currentTool.type}
+        value={currentTool.type ?? 'select'}
         exclusive
         onChange={handleToolChange}
         size="small"
@@ -300,7 +328,7 @@ export default function UnifiedToolbar({
 
       {/* Drawing tools */}
       <ToggleButtonGroup
-        value={currentTool.type}
+        value={currentTool.type ?? 'select'}
         exclusive
         onChange={handleToolChange}
         size="small"
@@ -333,7 +361,7 @@ export default function UnifiedToolbar({
 
       {/* Text annotation */}
       <ToggleButtonGroup
-        value={currentTool.type}
+        value={currentTool.type ?? 'select'}
         exclusive
         onChange={handleToolChange}
         size="small"
@@ -613,6 +641,11 @@ export default function UnifiedToolbar({
         onClose={() => setPageManagerOpen(false)}
       />
       <PDFOperationsDialog
+        key={
+          pdfDocument?.file
+            ? `${pdfDocument.file.name}-${pdfDocument.file.size}-${pdfDocument.file.lastModified}`
+            : 'no-document'
+        }
         open={pdfOperationsOpen}
         onClose={() => setPdfOperationsOpen(false)}
       />

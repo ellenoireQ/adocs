@@ -21,6 +21,7 @@ import {
 import { useState, useRef } from 'react';
 import { usePDFEditor } from '../../context/PDFEditorContext';
 import { usePDF } from '../../context/PDFContext';
+import { createPDFBlob } from '../../lib/pdf-tools';
 
 export default function PDFEditorToolbar() {
   const { currentPage, document: pdfDocument } = usePDF();
@@ -131,7 +132,7 @@ export default function PDFEditorToolbar() {
       const modifiedBytes = await exportPDF(originalBytes);
 
       // Download
-      const blob = new Blob([modifiedBytes], { type: 'application/pdf' });
+      const blob = createPDFBlob(modifiedBytes);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

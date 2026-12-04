@@ -97,6 +97,7 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
           boxSizing: 'border-box',
           borderLeft: 1,
           borderColor: 'divider',
+          bgcolor: 'background.paper',
         },
       }}
     >
@@ -106,11 +107,11 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
           alignItems: 'center',
           justifyContent: 'space-between',
           px: 2,
-          pt: 1.75,
-          pb: 1,
+          pt: 2,
+          pb: 1.25,
         }}
       >
-        <Typography variant="subtitle2" sx={{ fontWeight: 600, letterSpacing: '0.01em' }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
           Inspect document
         </Typography>
         <Tooltip title="Close Inspector">

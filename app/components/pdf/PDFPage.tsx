@@ -185,8 +185,9 @@ export default function PDFPage({
           display: 'inline-block',
           lineHeight: 0,
           overflow: 'hidden',
-          borderColor: 'rgba(0, 0, 0, 0.12)',
-          boxShadow: '0 12px 36px rgba(0, 0, 0, 0.12)',
+          borderColor: 'divider',
+          bgcolor: '#fff',
+          boxShadow: '0 12px 32px rgba(0, 0, 0, 0.14)',
         }}
       >
         <canvas

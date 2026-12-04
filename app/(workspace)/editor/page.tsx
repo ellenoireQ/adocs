@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowBack, DescriptionOutlined } from '@mui/icons-material';
+import { ArrowBack } from '@mui/icons-material';
 import { Box, Stack, Typography } from '@mui/material';
+import { FileText } from 'lucide-react';
 import PDFWorkspace from '../../components/PDFWorkspace';
 import ThemeModeButton from '../../components/ThemeModeButton';
 
@@ -27,7 +28,7 @@ export default function EditorPage() {
             style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}
           >
             <ArrowBack fontSize="small" aria-hidden="true" />
-            <DescriptionOutlined fontSize="small" aria-hidden="true" />
+            <FileText size={17} strokeWidth={1.8} aria-hidden="true" />
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
               Workspace
             </Typography>

@@ -28,9 +28,12 @@ export default function PDFThumbnailSidebar({ open, onClose, embedded = false }:
         height: '100%',
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
-        <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
-          Pages ({totalActivePages}/{document.numPages})
+      <Box sx={{ display: 'flex', alignItems: 'center', p: 1.25 }}>
+        <Typography variant="subtitle2" sx={{ flexGrow: 1, fontWeight: 600 }}>
+          Pages
+          <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>
+            {totalActivePages} of {document.numPages}
+          </Typography>
         </Typography>
         {!embedded && (
           <IconButton size="small" onClick={onClose}>
@@ -42,10 +45,10 @@ export default function PDFThumbnailSidebar({ open, onClose, embedded = false }:
       <Divider />
       
       {/* Virtualized list for better performance */}
-      <Box sx={{ flex: 1 }}>
+      <Box sx={{ flex: 1, minHeight: 0 }}>
         <VirtualizedThumbnailList 
-          width={DRAWER_WIDTH} 
-          height={window.innerHeight - 100} // Adjust based on header/toolbar height
+          width={embedded ? '100%' : DRAWER_WIDTH}
+          height={embedded ? '100%' : window.innerHeight - 100}
         />
       </Box>
     </Box>

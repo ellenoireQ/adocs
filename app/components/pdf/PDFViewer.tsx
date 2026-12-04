@@ -152,11 +152,12 @@ export default function PDFViewer({ sidebarOpen, onToggleSidebar, viewMode = 'co
             flex: 1,
             overflow: 'auto',
             bgcolor: 'background.default',
-            p: 3,
+            p: { xs: 1.5, sm: 3 },
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'flex-start',
             position: 'relative',
+            '& > *': { flexShrink: 0 },
           }}
         >
           <PDFPage

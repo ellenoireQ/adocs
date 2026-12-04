@@ -87,6 +87,7 @@ export default function PDFScrollView({ scale, rotation }: PDFScrollViewProps) {
         minHeight: 0,
         bgcolor: 'background.default',
         position: 'relative',
+        '& .MuiPaper-root': { borderColor: 'divider' },
       }}
     >
       <Virtuoso
@@ -110,9 +111,9 @@ export default function PDFScrollView({ scale, rotation }: PDFScrollViewProps) {
                 position: 'relative',
                 display: 'flex',
                 justifyContent: 'center',
-                px: 3,
+                px: { xs: 1.5, sm: 3 },
                 pt: 3,
-                pb: 2,
+                pb: 3,
                 '&::before': {
                   content: `"Page ${displayPageNumber}"`,
                   position: 'absolute',
@@ -126,9 +127,10 @@ export default function PDFScrollView({ scale, rotation }: PDFScrollViewProps) {
                   py: 0.5,
                   borderRadius: 1,
                   zIndex: 1,
-                  opacity: 0.8,
+                  opacity: 0.9,
                   border: 1,
                   borderColor: 'divider',
+                  fontWeight: 600,
                 },
               }}
             >

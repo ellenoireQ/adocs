@@ -9,8 +9,8 @@ import { useLivePageState } from '../../hooks/useLivePageState';
 import PDFThumbnail from './PDFThumbnail';
 
 interface VirtualizedThumbnailListProps {
-  width?: number;
-  height: number;
+  width?: number | string;
+  height: number | string;
 }
 
 interface ThumbnailItemProps {
@@ -119,7 +119,7 @@ export default function VirtualizedThumbnailList({
   return (
     <Virtuoso
       ref={virtuosoRef}
-      style={{ height, width }}
+      style={{ height, width, maxWidth: '100%' }}
       totalCount={totalActivePages}
       itemContent={renderThumbnail}
       overscan={3} // Render 3 extra items above and below viewport

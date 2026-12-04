@@ -15,9 +15,9 @@ import {
   NavigateBefore,
   NavigateNext,
   ViewSidebar,
-  Description,
 } from '@mui/icons-material';
-import { useState, useEffect } from 'react';
+import { FileText } from 'lucide-react';
+import { useState } from 'react';
 import { useLivePageState } from '../../hooks/useLivePageState';
 
 interface PDFToolbarProps {
@@ -47,18 +47,21 @@ export default function PDFToolbar({
   onToggleSidebar,
   sidebarOpen = false,
 }: PDFToolbarProps) {
-  const [pageInput, setPageInput] = useState(currentPage.toString());
+  const [pageInputState, setPageInputState] = useState(() => ({
+    page: currentPage,
+    value: currentPage.toString(),
+  }));
+  const pageInput =
+    pageInputState.page === currentPage
+      ? pageInputState.value
+      : currentPage.toString();
 
   // Get live page state
   const { totalActivePages } = useLivePageState();
   const displayTotalPages = totalActivePages > 0 ? totalActivePages : totalPages;
 
-  useEffect(() => {
-    setPageInput(currentPage.toString());
-  }, [currentPage]);
-
   const handlePageInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPageInput(e.target.value);
+    setPageInputState({ page: currentPage, value: e.target.value });
   };
 
   const handlePageInputSubmit = (e: React.FormEvent) => {
@@ -67,7 +70,7 @@ export default function PDFToolbar({
     if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= displayTotalPages) {
       onPageChange(pageNum);
     } else {
-      setPageInput(currentPage.toString());
+      setPageInputState({ page: currentPage, value: currentPage.toString() });
     }
   };
 
@@ -80,15 +83,15 @@ export default function PDFToolbar({
     border: 1,
     borderColor: 'divider',
     borderRadius: 1.5,
-    bgcolor: 'background.default',
+    bgcolor: 'background.paper',
   };
 
   return (
     <Toolbar
       sx={{
         bgcolor: 'background.paper',
-        px: { xs: 1, sm: 2 },
-        py: 1,
+        px: { xs: 1, sm: 2.5 },
+        py: 1.25,
         minHeight: 'unset !important',
         '& .MuiIconButton-root': {
           transition: 'background-color 140ms ease, color 140ms ease, transform 140ms ease',
@@ -118,8 +121,7 @@ export default function PDFToolbar({
         <Stack
           direction="row"
           spacing={1}
-          alignItems="center"
-          sx={{ gridArea: 'file', minWidth: 0 }}
+          sx={{ gridArea: 'file', minWidth: 0, alignItems: 'center' }}
         >
           {onToggleSidebar && (
             <Tooltip title="Toggle thumbnails">
@@ -134,7 +136,7 @@ export default function PDFToolbar({
             </Tooltip>
           )}
           {fileName && (
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+            <Stack direction="row" spacing={1} sx={{ minWidth: 0, alignItems: 'center' }}>
               <Box
                 sx={{
                   width: 30,
@@ -143,12 +145,13 @@ export default function PDFToolbar({
                   placeItems: 'center',
                   flexShrink: 0,
                   border: 1,
-                  borderColor: 'divider',
+                  borderColor: 'primary.light',
                   borderRadius: 1,
-                  color: 'text.secondary',
+                  color: 'primary.main',
+                  bgcolor: 'action.selected',
                 }}
               >
-                <Description sx={{ fontSize: 17 }} />
+                <FileText size={17} strokeWidth={1.8} aria-hidden="true" />
               </Box>
               <Box sx={{ minWidth: 0 }}>
                 <Typography
@@ -159,17 +162,8 @@ export default function PDFToolbar({
                 >
                   {fileName}
                 </Typography>
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{
-                    display: 'block',
-                    lineHeight: 1.2,
-                    fontSize: '0.65rem',
-                    letterSpacing: '0.06em',
-                  }}
-                >
-                  PDF DOCUMENT
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>
+                  {displayTotalPages} {displayTotalPages === 1 ? 'page' : 'pages'}
                 </Typography>
               </Box>
             </Stack>
@@ -179,9 +173,7 @@ export default function PDFToolbar({
         <Stack
           direction="row"
           spacing={1}
-          alignItems="center"
-          justifyContent="center"
-          sx={{ gridArea: 'controls', minWidth: 0 }}
+          sx={{ gridArea: 'controls', minWidth: 0, alignItems: 'center', justifyContent: 'center' }}
         >
           <Box
             component="form"
