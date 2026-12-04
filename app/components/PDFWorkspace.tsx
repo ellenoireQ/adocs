@@ -11,7 +11,11 @@ import PDFInspectorPanel from './pdf/inspector/PDFInspectorPanel';
 import { usePDFViewMode } from '../hooks/usePDFViewMode';
 import { usePDFInspector } from '../context/PDFInspectorContext';
 
-export default function PDFWorkspace() {
+interface PDFWorkspaceProps {
+  initialTool?: 'inspect';
+}
+
+export default function PDFWorkspace({ initialTool }: PDFWorkspaceProps) {
   const { reset: resetInspector } = usePDFInspector();
   const { 
     document, 
@@ -30,7 +34,7 @@ export default function PDFWorkspace() {
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(initialTool === 'inspect');
   
   // View mode management
   const { viewMode, toggleViewMode, isContinuous } = usePDFViewMode('continuous');

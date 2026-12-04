@@ -13,9 +13,20 @@ import {
 interface PDFUploaderProps {
   onFileSelect: (file: File) => void;
   isLoading?: boolean;
+  title?: string;
+  description?: string;
+  helperText?: string;
+  showFeatures?: boolean;
 }
 
-export default function PDFUploader({ onFileSelect, isLoading }: PDFUploaderProps) {
+export default function PDFUploader({
+  onFileSelect,
+  isLoading,
+  title,
+  description,
+  helperText,
+  showFeatures = true,
+}: PDFUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
 
@@ -73,7 +84,7 @@ export default function PDFUploader({ onFileSelect, isLoading }: PDFUploaderProp
         }}
       >
         <Stack spacing={3}>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <Box sx={{ width: 20, height: 1, bgcolor: 'primary.main' }} />
             <Typography
               variant="overline"
@@ -104,22 +115,23 @@ export default function PDFUploader({ onFileSelect, isLoading }: PDFUploaderProp
             </Typography>
           </Box>
 
-          <Stack
-            direction="row"
-            spacing={{ xs: 2, sm: 3 }}
-            flexWrap="wrap"
-            useFlexGap
-            sx={{ pt: 1 }}
-          >
-            {features.map(({ label, icon }) => (
-              <Stack key={label} direction="row" spacing={1} alignItems="center">
-                <Box sx={{ display: 'flex', color: 'text.secondary' }}>{icon}</Box>
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                  {label}
-                </Typography>
-              </Stack>
-            ))}
-          </Stack>
+          {showFeatures && (
+            <Stack
+              direction="row"
+              spacing={{ xs: 2, sm: 3 }}
+              useFlexGap
+              sx={{ pt: 1, flexWrap: 'wrap' }}
+            >
+              {features.map(({ label, icon }) => (
+                <Stack key={label} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                  <Box sx={{ display: 'flex', color: 'text.secondary' }}>{icon}</Box>
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    {label}
+                  </Typography>
+                </Stack>
+              ))}
+            </Stack>
+          )}
         </Stack>
 
         <Paper
@@ -179,10 +191,10 @@ export default function PDFUploader({ onFileSelect, isLoading }: PDFUploaderProp
 
             <Box>
               <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>
-                {isLoading ? 'Opening your document' : 'Drop a PDF to get started'}
+                {isLoading ? 'Opening your document' : title ?? 'Drop a PDF to get started'}
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-                Or choose a file from your device
+                {description ?? 'Or choose a file from your device'}
               </Typography>
             </Box>
 
@@ -197,7 +209,7 @@ export default function PDFUploader({ onFileSelect, isLoading }: PDFUploaderProp
             </Button>
 
             <Typography variant="caption" color="text.secondary">
-              PDF files · Up to 100 MB
+              {helperText ?? 'PDF files · Up to 100 MB'}
             </Typography>
           </Stack>
         </Paper>

@@ -6,7 +6,15 @@ import { FileText } from 'lucide-react';
 import { usePDF } from '../../context/PDFContext';
 import { convertPDFToWordWithAPI } from '../../lib/pdf-api';
 
-export default function PDFToWordButton() {
+interface PDFToWordButtonProps {
+  prominent?: boolean;
+  onConverted?: () => void;
+}
+
+export default function PDFToWordButton({
+  prominent = false,
+  onConverted,
+}: PDFToWordButtonProps) {
   const { document } = usePDF();
   const [isConverting, setIsConverting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +34,7 @@ export default function PDFToWordButton() {
       link.download = `${document.fileName.replace(/\.pdf$/i, '')}_converted.docx`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      onConverted?.();
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : 'Failed to convert PDF to Word'
@@ -40,12 +49,12 @@ export default function PDFToWordButton() {
       <Tooltip title="Convert text and images to a Word document">
         <span>
           <Button
-            variant="outlined"
-            size="small"
+            variant={prominent ? 'contained' : 'outlined'}
+            size={prominent ? 'large' : 'small'}
             startIcon={<FileText size={18} aria-hidden="true" />}
             onClick={handleConvert}
             disabled={!document?.file || isConverting}
-            sx={{ px: 1.25 }}
+            sx={{ px: prominent ? 2.5 : 1.25, minHeight: prominent ? 48 : undefined }}
           >
             {isConverting ? 'Converting…' : 'Convert to Word'}
           </Button>
