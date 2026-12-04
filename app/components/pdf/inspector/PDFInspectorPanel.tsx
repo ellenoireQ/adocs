@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box,
   Drawer,
@@ -10,6 +10,9 @@ import {
   Tooltip,
   Divider,
   Typography,
+  Alert,
+  Button,
+  CircularProgress,
 } from '@mui/material';
 import {
   Close as CloseIcon,
@@ -27,6 +30,8 @@ import FontsPanel from './FontsPanel';
 import ImagesPanel from './ImagesPanel';
 import TextPanel from './TextPanel';
 import StatisticsPanel from './StatisticsPanel';
+import { usePDF } from '@/app/context/PDFContext';
+import { usePDFInspector } from '@/app/context/PDFInspectorContext';
 
 interface PDFInspectorPanelProps {
   open: boolean;
@@ -37,6 +42,23 @@ type InspectorTab = 'metadata' | 'dimensions' | 'fonts' | 'images' | 'text' | 's
 
 export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelProps) {
   const [currentTab, setCurrentTab] = useState<InspectorTab>('metadata');
+  const { document } = usePDF();
+  const {
+    apiInspection,
+    apiInspectionStatus,
+    apiInspectionError,
+    inspectDocument,
+  } = usePDFInspector();
+
+  useEffect(() => {
+    if (
+      open &&
+      document?.file &&
+      apiInspectionStatus === 'idle'
+    ) {
+      void inspectDocument(document.file);
+    }
+  }, [open, document, apiInspectionStatus, inspectDocument]);
 
   const handleTabChange = (_event: React.SyntheticEvent, newValue: InspectorTab) => {
     setCurrentTab(newValue);
@@ -140,6 +162,38 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
       </Box>
 
       <Divider />
+
+      {apiInspectionStatus === 'loading' && (
+        <Alert
+          icon={<CircularProgress size={18} />}
+          severity="info"
+          sx={{ m: 1 }}
+        >
+          Inspecting document with Python...
+        </Alert>
+      )}
+      {apiInspectionStatus === 'ready' && apiInspection && (
+        <Alert severity="success" sx={{ m: 1 }}>
+          Python inspection complete
+        </Alert>
+      )}
+      {apiInspectionStatus === 'error' && (
+        <Alert
+          severity="warning"
+          sx={{ m: 1 }}
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => document?.file && void inspectDocument(document.file)}
+            >
+              Retry
+            </Button>
+          }
+        >
+          Python API unavailable: {apiInspectionError}. Browser inspection is still available.
+        </Alert>
+      )}
 
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {renderPanel()}

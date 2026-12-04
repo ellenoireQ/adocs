@@ -30,21 +30,36 @@ export default function DimensionsPanel() {
     allPageDimensions,
     isLoading, 
     error, 
+    apiInspection,
+    apiInspectionStatus,
     extractPageDimensions,
     extractAllPageDimensions 
   } = usePDFInspector();
 
   useEffect(() => {
-    if (document && currentPage) {
+    if (document && currentPage && !apiInspection && apiInspectionStatus !== 'loading') {
       extractPageDimensions(document.proxy, currentPage);
     }
-  }, [document, currentPage, extractPageDimensions]);
+  }, [document, currentPage, apiInspection, apiInspectionStatus, extractPageDimensions]);
 
   useEffect(() => {
-    if (document && allPageDimensions.length === 0 && !isLoading) {
+    if (
+      document &&
+      allPageDimensions.length === 0 &&
+      !isLoading &&
+      !apiInspection &&
+      apiInspectionStatus !== 'loading'
+    ) {
       extractAllPageDimensions(document.proxy);
     }
-  }, [document, allPageDimensions.length, isLoading, extractAllPageDimensions]);
+  }, [
+    document,
+    allPageDimensions.length,
+    isLoading,
+    apiInspection,
+    apiInspectionStatus,
+    extractAllPageDimensions,
+  ]);
 
   if (!document) {
     return (
@@ -69,6 +84,10 @@ export default function DimensionsPanel() {
       </Box>
     );
   }
+
+  const activePageDimensions = apiInspection
+    ? allPageDimensions.find(page => page.pageNumber === currentPage) || null
+    : currentPageDimensions;
 
   const getOrientationIcon = (orientation: string) => {
     switch (orientation) {
@@ -95,22 +114,22 @@ export default function DimensionsPanel() {
       </Box>
 
       {/* Current Page Details */}
-      {currentPageDimensions && (
+      {activePageDimensions && (
         <>
           <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
-            Current Page ({currentPageDimensions.pageNumber})
+            Current Page ({activePageDimensions.pageNumber})
           </Typography>
           <Paper variant="outlined" sx={{ mb: 3, p: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-              {getOrientationIcon(currentPageDimensions.orientation)}
+              {getOrientationIcon(activePageDimensions.orientation)}
               <Chip 
-                label={currentPageDimensions.orientation.toUpperCase()} 
+                label={activePageDimensions.orientation.toUpperCase()}
                 size="small" 
                 color="primary"
               />
-              {currentPageDimensions.rotation !== 0 && (
+              {activePageDimensions.rotation !== 0 && (
                 <Chip 
-                  label={`${currentPageDimensions.rotation}°`} 
+                  label={`${activePageDimensions.rotation}°`}
                   size="small" 
                   color="secondary"
                 />
@@ -122,28 +141,28 @@ export default function DimensionsPanel() {
                 <TableRow>
                   <TableCell sx={{ fontWeight: 'bold', width: '30%' }}>Width</TableCell>
                   <TableCell>
-                    {formatDimension(currentPageDimensions.width)}
-                    {' '}({formatInches(currentPageDimensions.width)} / {formatMM(currentPageDimensions.width)})
+                    {formatDimension(activePageDimensions.width)}
+                    {' '}({formatInches(activePageDimensions.width)} / {formatMM(activePageDimensions.width)})
                   </TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 'bold' }}>Height</TableCell>
                   <TableCell>
-                    {formatDimension(currentPageDimensions.height)}
-                    {' '}({formatInches(currentPageDimensions.height)} / {formatMM(currentPageDimensions.height)})
+                    {formatDimension(activePageDimensions.height)}
+                    {' '}({formatInches(activePageDimensions.height)} / {formatMM(activePageDimensions.height)})
                   </TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 'bold' }}>Aspect Ratio</TableCell>
                   <TableCell>
-                    {(currentPageDimensions.width / currentPageDimensions.height).toFixed(3)}
+                    {(activePageDimensions.width / activePageDimensions.height).toFixed(3)}
                   </TableCell>
                 </TableRow>
               </TableBody>
             </Table>
 
             <Typography variant="caption" sx={{ display: 'block', mt: 1, color: 'text.secondary' }}>
-              MediaBox: [{currentPageDimensions.mediaBox.x}, {currentPageDimensions.mediaBox.y}, {currentPageDimensions.mediaBox.width}, {currentPageDimensions.mediaBox.height}]
+              MediaBox: [{activePageDimensions.mediaBox.x}, {activePageDimensions.mediaBox.y}, {activePageDimensions.mediaBox.width}, {activePageDimensions.mediaBox.height}]
             </Typography>
           </Paper>
         </>

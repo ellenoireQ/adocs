@@ -23,13 +23,26 @@ import { usePDFInspector } from '@/app/context/PDFInspectorContext';
 
 export default function MetadataPanel() {
   const { document } = usePDF();
-  const { metadata, isLoading, error, extractMetadata } = usePDFInspector();
+  const {
+    metadata,
+    isLoading,
+    error,
+    apiInspection,
+    apiInspectionStatus,
+    extractMetadata,
+  } = usePDFInspector();
 
   useEffect(() => {
-    if (document && !metadata && !isLoading) {
+    if (
+      document &&
+      !metadata &&
+      !isLoading &&
+      !apiInspection &&
+      apiInspectionStatus !== 'loading'
+    ) {
       extractMetadata(document.proxy, document.fileName, document.fileSize);
     }
-  }, [document, metadata, isLoading, extractMetadata]);
+  }, [document, metadata, isLoading, apiInspection, apiInspectionStatus, extractMetadata]);
 
   if (!document) {
     return (
@@ -39,7 +52,7 @@ export default function MetadataPanel() {
     );
   }
 
-  if (isLoading) {
+  if (isLoading || (apiInspectionStatus === 'loading' && !metadata)) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', p: 4 }}>
         <CircularProgress />

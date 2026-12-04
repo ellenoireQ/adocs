@@ -22,19 +22,79 @@ import {
 import { usePDF } from '@/app/context/PDFContext';
 import { usePDFInspector } from '@/app/context/PDFInspectorContext';
 
+interface StatCardProps {
+  icon: React.ReactNode;
+  title: string;
+  value: string | number;
+  subtitle?: string;
+  color?: 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error';
+}
+
+function StatCard({
+  icon,
+  title,
+  value,
+  subtitle,
+  color = 'primary',
+}: StatCardProps) {
+  return (
+    <Paper variant="outlined" sx={{ p: 2 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+        <Box sx={{ color: `${color}.main` }}>{icon}</Box>
+        <Typography variant="caption" color="text.secondary">
+          {title}
+        </Typography>
+      </Box>
+      <Typography variant="h4" sx={{ mb: subtitle ? 0.5 : 0 }}>
+        {value}
+      </Typography>
+      {subtitle && (
+        <Typography variant="caption" color="text.secondary">
+          {subtitle}
+        </Typography>
+      )}
+    </Paper>
+  );
+}
+
 export default function StatisticsPanel() {
   const { document } = usePDF();
-  const { statistics, isLoading, error, calculateStatistics } = usePDFInspector();
+  const {
+    statistics,
+    isLoading,
+    error,
+    apiInspection,
+    apiInspectionStatus,
+    inspectDocument,
+    calculateStatistics,
+  } = usePDFInspector();
 
   useEffect(() => {
-    if (document && !statistics && !isLoading) {
+    if (
+      document &&
+      !statistics &&
+      !isLoading &&
+      !apiInspection &&
+      apiInspectionStatus !== 'loading'
+    ) {
       calculateStatistics(document.proxy);
     }
-  }, [document, statistics, isLoading, calculateStatistics]);
+  }, [
+    document,
+    statistics,
+    isLoading,
+    apiInspection,
+    apiInspectionStatus,
+    calculateStatistics,
+  ]);
 
   const handleRefresh = () => {
     if (document) {
-      calculateStatistics(document.proxy);
+      if (document.file) {
+        inspectDocument(document.file);
+      } else {
+        calculateStatistics(document.proxy);
+      }
     }
   };
 
@@ -46,7 +106,7 @@ export default function StatisticsPanel() {
     );
   }
 
-  if (isLoading) {
+  if (isLoading || apiInspectionStatus === 'loading') {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', p: 4, gap: 2 }}>
         <CircularProgress />
@@ -68,37 +128,6 @@ export default function StatisticsPanel() {
   if (!statistics) {
     return null;
   }
-
-  const StatCard = ({ 
-    icon, 
-    title, 
-    value, 
-    subtitle, 
-    color = 'primary' 
-  }: { 
-    icon: React.ReactNode; 
-    title: string; 
-    value: string | number; 
-    subtitle?: string;
-    color?: 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error';
-  }) => (
-    <Paper variant="outlined" sx={{ p: 2 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-        <Box sx={{ color: `${color}.main` }}>{icon}</Box>
-        <Typography variant="caption" color="text.secondary">
-          {title}
-        </Typography>
-      </Box>
-      <Typography variant="h4" sx={{ mb: subtitle ? 0.5 : 0 }}>
-        {value}
-      </Typography>
-      {subtitle && (
-        <Typography variant="caption" color="text.secondary">
-          {subtitle}
-        </Typography>
-      )}
-    </Paper>
-  );
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat().format(Math.round(num));
@@ -127,7 +156,7 @@ export default function StatisticsPanel() {
         Page Statistics
       </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <StatCard
             icon={<DescriptionIcon />}
             title="Total Pages"
@@ -135,7 +164,7 @@ export default function StatisticsPanel() {
             color="primary"
           />
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <StatCard
             icon={<AspectRatioIcon />}
             title="Avg Page Size"
@@ -154,7 +183,7 @@ export default function StatisticsPanel() {
         Text Statistics
       </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <StatCard
             icon={<TextFieldsIcon />}
             title="Total Characters"
@@ -162,7 +191,7 @@ export default function StatisticsPanel() {
             color="success"
           />
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <StatCard
             icon={<TextFieldsIcon />}
             title="Total Words"
@@ -170,7 +199,7 @@ export default function StatisticsPanel() {
             color="success"
           />
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <StatCard
             icon={<TextFieldsIcon />}
             title="Total Lines"
@@ -178,7 +207,7 @@ export default function StatisticsPanel() {
             color="success"
           />
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <StatCard
             icon={<TextFieldsIcon />}
             title="Avg Words/Page"
@@ -196,7 +225,7 @@ export default function StatisticsPanel() {
         Font Statistics
       </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <StatCard
             icon={<TextFieldsIcon />}
             title="Unique Fonts"
@@ -204,7 +233,7 @@ export default function StatisticsPanel() {
             color="warning"
           />
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <StatCard
             icon={<TextFieldsIcon />}
             title="Embedded Fonts"
@@ -222,7 +251,7 @@ export default function StatisticsPanel() {
         Image Statistics
       </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <StatCard
             icon={<ImageIcon />}
             title="Total Images"
@@ -230,7 +259,7 @@ export default function StatisticsPanel() {
             color="error"
           />
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <StatCard
             icon={<ImageIcon />}
             title="Total Image Size"
@@ -247,7 +276,7 @@ export default function StatisticsPanel() {
         Object Counts
       </Typography>
       <Grid container spacing={2}>
-        <Grid item xs={4}>
+        <Grid size={4}>
           <StatCard
             icon={<DescriptionIcon fontSize="small" />}
             title="Annotations"
@@ -255,7 +284,7 @@ export default function StatisticsPanel() {
             color="secondary"
           />
         </Grid>
-        <Grid item xs={4}>
+        <Grid size={4}>
           <StatCard
             icon={<DescriptionIcon fontSize="small" />}
             title="Links"
@@ -263,7 +292,7 @@ export default function StatisticsPanel() {
             color="secondary"
           />
         </Grid>
-        <Grid item xs={4}>
+        <Grid size={4}>
           <StatCard
             icon={<DescriptionIcon fontSize="small" />}
             title="Form Fields"

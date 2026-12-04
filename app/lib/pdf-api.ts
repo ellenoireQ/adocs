@@ -1,0 +1,46 @@
+import type { PDFInspectionResponse } from '@/app/types/pdf-api.types';
+
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+).replace(/\/+$/, '');
+
+function isPDFInspectionResponse(value: unknown): value is PDFInspectionResponse {
+  if (!value || typeof value !== 'object') return false;
+  const report = value as Partial<PDFInspectionResponse>;
+  return (
+    typeof report.file_name === 'string' &&
+    typeof report.file_size === 'number' &&
+    typeof report.page_count === 'number' &&
+    Array.isArray(report.pages) &&
+    typeof report.metadata === 'object' &&
+    report.metadata !== null &&
+    typeof report.statistics === 'object' &&
+    report.statistics !== null
+  );
+}
+
+export async function inspectPDFWithAPI(file: File): Promise<PDFInspectionResponse> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/pdf/inspect`, {
+    method: 'POST',
+    body: formData,
+  });
+  const payload: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const detail =
+      payload && typeof payload === 'object' && 'detail' in payload &&
+      typeof payload.detail === 'string'
+        ? payload.detail
+        : `PDF API request failed (${response.status}).`;
+    throw new Error(detail);
+  }
+
+  if (!isPDFInspectionResponse(payload)) {
+    throw new Error('PDF API returned an invalid inspection response.');
+  }
+
+  return payload;
+}

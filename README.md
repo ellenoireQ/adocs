@@ -492,4 +492,27 @@ before commercial distribution.
 **UI System:** Material UI (MUI)\
 **Primary Focus:** PDF Viewing, Editing, and Inspection\
 **AI Dependency:** None required\
-**Development Status:** Initial Planning
+**Development Status:** In Progress - frontend phases 1-5 complete; Python API foundation started
+
+------------------------------------------------------------------------
+
+## Python Backend API
+
+The initial FastAPI backend is in `apps/api/`. It provides a health check and
+an in-memory PDF inspection endpoint powered by PyMuPDF. It does not yet
+provide authentication or persistent document storage.
+
+On Windows, start it from `apps/api`:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+API documentation: `http://localhost:8000/docs`.
+The web app uses `http://localhost:8000` by default. Set
+`NEXT_PUBLIC_API_URL` before starting Next.js to use a different API origin.
+
+See [`apps/api/README.md`](apps/api/README.md) for endpoint details and limits.

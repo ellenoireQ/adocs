@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
 import type { 
   InspectorState, 
   PDFMetadata, 
@@ -10,9 +10,15 @@ import type {
   TextItem, 
   DocumentStatistics 
 } from '@/app/types/inspector.types';
+import type { PDFInspectionResponse } from '@/app/types/pdf-api.types';
+import { inspectPDFWithAPI } from '@/app/lib/pdf-api';
 
 interface PDFInspectorContextValue extends InspectorState {
+  apiInspection: PDFInspectionResponse | null;
+  apiInspectionStatus: 'idle' | 'loading' | 'ready' | 'error';
+  apiInspectionError: string | null;
   // Actions
+  inspectDocument: (file: File) => Promise<void>;
   extractMetadata: (pdfProxy: any, fileName: string, fileSize: number) => Promise<void>;
   extractPageDimensions: (pdfProxy: any, pageNumber: number) => Promise<void>;
   extractAllPageDimensions: (pdfProxy: any) => Promise<void>;
@@ -41,6 +47,94 @@ const initialState: InspectorState = {
 
 export function PDFInspectorProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<InspectorState>(initialState);
+  const inspectionRequestId = useRef(0);
+  const [apiInspection, setApiInspection] = useState<PDFInspectionResponse | null>(null);
+  const [apiInspectionStatus, setApiInspectionStatus] = useState<
+    'idle' | 'loading' | 'ready' | 'error'
+  >('idle');
+  const [apiInspectionError, setApiInspectionError] = useState<string | null>(null);
+  const apiInspectionStatusRef = useRef(apiInspectionStatus);
+
+  const inspectDocument = useCallback(async (file: File) => {
+    const requestId = ++inspectionRequestId.current;
+    setApiInspection(null);
+    apiInspectionStatusRef.current = 'loading';
+    setApiInspectionStatus('loading');
+    setApiInspectionError(null);
+
+    try {
+      const report = await inspectPDFWithAPI(file);
+      if (requestId !== inspectionRequestId.current) return;
+      const pages: PageDimensions[] = report.pages.map(page => ({
+        pageNumber: page.page_number,
+        width: page.width,
+        height: page.height,
+        orientation: page.orientation,
+        rotation: page.rotation,
+        mediaBox: { x: 0, y: 0, width: page.width, height: page.height },
+      }));
+      const totalWidth = pages.reduce((sum, page) => sum + page.width, 0);
+      const totalHeight = pages.reduce((sum, page) => sum + page.height, 0);
+      const stats = report.statistics;
+
+      setState(prev => ({
+        ...prev,
+        error: null,
+        isLoading: false,
+        metadata: {
+          fileName: report.file_name,
+          fileSize: report.file_size,
+          pdfVersion: report.pdf_version || 'Unknown',
+          pageCount: report.page_count,
+          title: report.metadata.title || undefined,
+          author: report.metadata.author || undefined,
+          subject: report.metadata.subject || undefined,
+          keywords: report.metadata.keywords || undefined,
+          creator: report.metadata.creator || undefined,
+          producer: report.metadata.producer || undefined,
+          creationDate: report.metadata.creation_date || undefined,
+          modificationDate: report.metadata.modification_date || undefined,
+          isEncrypted: false,
+          isLinearized: false,
+          hasAcroForm: false,
+          hasXFA: false,
+        },
+        currentPageDimensions: pages[0] || null,
+        allPageDimensions: pages,
+        statistics: {
+          totalPages: report.page_count,
+          totalWidth,
+          totalHeight,
+          averagePageSize: {
+            width: report.page_count ? totalWidth / report.page_count : 0,
+            height: report.page_count ? totalHeight / report.page_count : 0,
+          },
+          totalCharacters: stats.total_characters,
+          totalWords: stats.total_words,
+          totalLines: stats.total_lines,
+          averageWordsPerPage: report.page_count
+            ? stats.total_words / report.page_count
+            : 0,
+          uniqueFonts: prev.fonts.length,
+          embeddedFonts: prev.fonts.filter(font => font.isEmbedded).length,
+          totalImages: stats.total_images,
+          totalImageSize: 0,
+          totalAnnotations: stats.total_annotations,
+          totalLinks: stats.total_links,
+          totalFormFields: 0,
+        },
+      }));
+      setApiInspection(report);
+      apiInspectionStatusRef.current = 'ready';
+      setApiInspectionStatus('ready');
+    } catch (error) {
+      if (requestId !== inspectionRequestId.current) return;
+      const message = error instanceof Error ? error.message : 'PDF API request failed.';
+      setApiInspectionError(message);
+      apiInspectionStatusRef.current = 'error';
+      setApiInspectionStatus('error');
+    }
+  }, []);
 
   // Extract metadata
   const extractMetadata = useCallback(async (pdfProxy: any, fileName: string, fileSize: number) => {
@@ -73,18 +167,14 @@ export function PDFInspectorProvider({ children }: { children: React.ReactNode }
         hasXFA: info.IsXFAPresent || false,
       };
       
-      setState(prev => ({ 
-        ...prev, 
-        metadata: pdfMetadata, 
-        isLoading: false 
-      }));
+      setState(prev => apiInspectionStatusRef.current === 'ready'
+        ? { ...prev, isLoading: false }
+        : { ...prev, metadata: pdfMetadata, isLoading: false });
     } catch (error) {
       console.error('Error extracting metadata:', error);
-      setState(prev => ({ 
-        ...prev, 
-        error: 'Failed to extract metadata', 
-        isLoading: false 
-      }));
+      setState(prev => apiInspectionStatusRef.current === 'ready'
+        ? { ...prev, isLoading: false }
+        : { ...prev, error: 'Failed to extract metadata', isLoading: false });
     }
   }, []);
 
@@ -112,16 +202,14 @@ export function PDFInspectorProvider({ children }: { children: React.ReactNode }
         },
       };
       
-      setState(prev => ({ 
-        ...prev, 
-        currentPageDimensions: dimensions 
-      }));
+      setState(prev => apiInspectionStatusRef.current === 'ready'
+        ? prev
+        : { ...prev, currentPageDimensions: dimensions });
     } catch (error) {
       console.error('Error extracting page dimensions:', error);
-      setState(prev => ({ 
-        ...prev, 
-        error: 'Failed to extract page dimensions' 
-      }));
+      setState(prev => apiInspectionStatusRef.current === 'ready'
+        ? prev
+        : { ...prev, error: 'Failed to extract page dimensions' });
     }
   }, []);
 
@@ -154,18 +242,14 @@ export function PDFInspectorProvider({ children }: { children: React.ReactNode }
         });
       }
       
-      setState(prev => ({ 
-        ...prev, 
-        allPageDimensions: dimensions, 
-        isLoading: false 
-      }));
+      setState(prev => apiInspectionStatusRef.current === 'ready'
+        ? { ...prev, isLoading: false }
+        : { ...prev, allPageDimensions: dimensions, isLoading: false });
     } catch (error) {
       console.error('Error extracting all page dimensions:', error);
-      setState(prev => ({ 
-        ...prev, 
-        error: 'Failed to extract page dimensions', 
-        isLoading: false 
-      }));
+      setState(prev => apiInspectionStatusRef.current === 'ready'
+        ? { ...prev, isLoading: false }
+        : { ...prev, error: 'Failed to extract page dimensions', isLoading: false });
     }
   }, []);
 
@@ -369,30 +453,39 @@ export function PDFInspectorProvider({ children }: { children: React.ReactNode }
         totalFormFields: 0,
       };
       
-      setState(prev => ({ 
-        ...prev, 
-        statistics, 
-        allPageDimensions: dimensions,
-        isLoading: false 
-      }));
+      setState(prev => apiInspectionStatusRef.current === 'ready'
+        ? { ...prev, isLoading: false }
+        : {
+            ...prev,
+            statistics,
+            allPageDimensions: dimensions,
+            isLoading: false,
+          });
     } catch (error) {
       console.error('Error calculating statistics:', error);
-      setState(prev => ({ 
-        ...prev, 
-        error: 'Failed to calculate statistics', 
-        isLoading: false 
-      }));
+      setState(prev => apiInspectionStatusRef.current === 'ready'
+        ? { ...prev, isLoading: false }
+        : { ...prev, error: 'Failed to calculate statistics', isLoading: false });
     }
   }, []);
 
   // Reset
   const reset = useCallback(() => {
+    inspectionRequestId.current += 1;
+    apiInspectionStatusRef.current = 'idle';
     setState(initialState);
+    setApiInspection(null);
+    setApiInspectionStatus('idle');
+    setApiInspectionError(null);
   }, []);
 
   const value = useMemo(
     () => ({
       ...state,
+      apiInspection,
+      apiInspectionStatus,
+      apiInspectionError,
+      inspectDocument,
       extractMetadata,
       extractPageDimensions,
       extractAllPageDimensions,
@@ -404,6 +497,10 @@ export function PDFInspectorProvider({ children }: { children: React.ReactNode }
     }),
     [
       state,
+      apiInspection,
+      apiInspectionStatus,
+      apiInspectionError,
+      inspectDocument,
       extractMetadata,
       extractPageDimensions,
       extractAllPageDimensions,

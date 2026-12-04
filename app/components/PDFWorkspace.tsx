@@ -9,8 +9,10 @@ import PDFToolbar from './pdf/PDFToolbar';
 import UnifiedToolbar from './pdf/UnifiedToolbar';
 import PDFInspectorPanel from './pdf/inspector/PDFInspectorPanel';
 import { usePDFViewMode } from '../hooks/usePDFViewMode';
+import { usePDFInspector } from '../context/PDFInspectorContext';
 
 export default function PDFWorkspace() {
+  const { reset: resetInspector } = usePDFInspector();
   const { 
     document, 
     isLoading, 
@@ -36,6 +38,7 @@ export default function PDFWorkspace() {
   const handleFileSelect = async (file: File) => {
     try {
       await loadDocument(file);
+      resetInspector();
     } catch (err) {
       setSnackbarOpen(true);
     }
@@ -51,6 +54,11 @@ export default function PDFWorkspace() {
 
   const toggleInspector = () => {
     setInspectorOpen((prev) => !prev);
+  };
+
+  const handleCloseDocument = () => {
+    resetInspector();
+    closeDocument();
   };
 
   return (
@@ -109,7 +117,7 @@ export default function PDFWorkspace() {
                   viewMode={viewMode}
                   onToggleViewMode={toggleViewMode}
                   onRotateView={() => rotate(90)}
-                  onCloseDocument={closeDocument}
+                  onCloseDocument={handleCloseDocument}
                 />
               </Box>
             </Paper>
