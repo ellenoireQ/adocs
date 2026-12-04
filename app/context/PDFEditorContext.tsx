@@ -21,7 +21,7 @@ interface PDFEditorContextType {
   deletePage: (pageNumber: number) => void;
   undoDeletePage: (pageNumber: number) => void;
   rotatePage: (pageNumber: number, rotation: number) => void;
-  reorderPages: (reorder: PageReorder) => void;
+  reorderPages: (reorder: PageReorder, totalPages: number) => void;
 
   // Insert operations
   insertImage: (insert: ImageInsert) => void;
@@ -112,12 +112,12 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Reorder pages
-  const reorderPages = useCallback((reorder: PageReorder) => {
+  const reorderPages = useCallback((reorder: PageReorder, totalPages: number) => {
     setEditState((prev) => {
-      // If no existing reorder, create initial order
+      // Initialize with original order if not set
       let currentOrder = prev.reorderedPages.length > 0 
         ? [...prev.reorderedPages] 
-        : [];
+        : Array.from({ length: totalPages }, (_, i) => i + 1);
 
       // Move page from fromIndex to toIndex
       const [movedPage] = currentOrder.splice(reorder.fromIndex, 1);

@@ -3,6 +3,8 @@
 import { Box, Drawer, IconButton, Divider, Typography, Toolbar } from '@mui/material';
 import { Close as CloseIcon } from '@mui/icons-material';
 import { usePDF } from '../../context/PDFContext';
+import { usePDFEditor } from '../../context/PDFEditorContext';
+import { useLivePageState } from '../../hooks/useLivePageState';
 import PDFThumbnail from './PDFThumbnail';
 
 interface PDFThumbnailSidebarProps {
@@ -15,10 +17,10 @@ const DRAWER_WIDTH = 200;
 
 export default function PDFThumbnailSidebar({ open, onClose, embedded = false }: PDFThumbnailSidebarProps) {
   const { document, currentPage, goToPage } = usePDF();
+  const { editState } = usePDFEditor();
+  const { activePages, totalActivePages } = useLivePageState();
 
   if (!document) return null;
-
-  const thumbnails = Array.from({ length: document.numPages }, (_, i) => i + 1);
 
   const content = (
     <Box
@@ -29,15 +31,71 @@ export default function PDFThumbnailSidebar({ open, onClose, embedded = false }:
         gap: 1,
       }}
     >
-      {thumbnails.map((pageNum) => (
-        <PDFThumbnail
-          key={pageNum}
-          document={document}
-          pageNumber={pageNum}
-          isActive={currentPage === pageNum}
-          onClick={() => goToPage(pageNum)}
-        />
-      ))}
+      {activePages.map((actualPageNumber, displayIndex) => {
+        const displayPageNumber = displayIndex + 1; // 1-based display index
+        const isActive = currentPage === displayPageNumber;
+        const isDeleted = editState.deletedPages.has(actualPageNumber);
+        
+        return (
+          <Box
+            key={actualPageNumber}
+            sx={{
+              opacity: isDeleted ? 0.5 : 1,
+              position: 'relative',
+            }}
+          >
+            {/* Display position label */}
+            <Typography
+              variant="caption"
+              sx={{
+                position: 'absolute',
+                top: 4,
+                left: 4,
+                zIndex: 2,
+                bgcolor: isActive ? 'primary.main' : 'background.paper',
+                color: isActive ? 'primary.contrastText' : 'text.primary',
+                px: 0.5,
+                py: 0.25,
+                borderRadius: 0.5,
+                fontWeight: 'bold',
+                fontSize: '0.7rem',
+                boxShadow: 1,
+              }}
+            >
+              {displayPageNumber}
+            </Typography>
+            
+            {/* Original page number label (if different) */}
+            {actualPageNumber !== displayPageNumber && (
+              <Typography
+                variant="caption"
+                sx={{
+                  position: 'absolute',
+                  top: 4,
+                  right: 4,
+                  zIndex: 2,
+                  bgcolor: 'info.main',
+                  color: 'info.contrastText',
+                  px: 0.5,
+                  py: 0.25,
+                  borderRadius: 0.5,
+                  fontSize: '0.65rem',
+                  boxShadow: 1,
+                }}
+              >
+                orig: {actualPageNumber}
+              </Typography>
+            )}
+            
+            <PDFThumbnail
+              document={document}
+              pageNumber={actualPageNumber}
+              isActive={isActive}
+              onClick={() => goToPage(displayPageNumber)}
+            />
+          </Box>
+        );
+      })}
     </Box>
   );
 
@@ -64,7 +122,7 @@ export default function PDFThumbnailSidebar({ open, onClose, embedded = false }:
     >
       <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
         <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
-          Pages ({document.numPages})
+          Pages ({totalActivePages}/{document.numPages})
         </Typography>
         <IconButton size="small" onClick={onClose}>
           <CloseIcon fontSize="small" />

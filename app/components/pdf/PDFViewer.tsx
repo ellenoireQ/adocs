@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useEffect, useCallback } from 'react';
 import { Box } from '@mui/material';
 import { usePDF } from '../../context/PDFContext';
 import PDFPage from './PDFPage';
@@ -8,6 +8,7 @@ import PDFSidebar from './PDFSidebar';
 import SidebarSkeleton from './SidebarSkeleton';
 import PDFViewerSkeleton from './PDFViewerSkeleton';
 import { useKeyboardShortcuts, getViewerShortcuts } from '../../hooks/useKeyboardShortcuts';
+import { useLivePageState } from '../../hooks/useLivePageState';
 
 const SIDEBAR_WIDTH = 250;
 
@@ -24,13 +25,82 @@ export default function PDFViewer({ sidebarOpen, onToggleSidebar }: PDFViewerPro
     rotation,
     isLoading,
     goToPage,
-    nextPage,
-    previousPage,
+    nextPage: contextNextPage,
+    previousPage: contextPreviousPage,
     zoomIn,
     zoomOut,
     rotate,
     closeDocument,
   } = usePDF();
+
+  // Get live page state considering editor modifications
+  // MUST be called before any conditional returns
+  const {
+    activePages,
+    visiblePageNumber,
+    pageRotation,
+    totalActivePages,
+    isCurrentPageDeleted,
+  } = useLivePageState();
+
+  // Smart navigation that skips deleted pages
+  const nextPage = useCallback(() => {
+    if (currentPage < totalActivePages) {
+      goToPage(currentPage + 1);
+    }
+  }, [currentPage, totalActivePages, goToPage]);
+
+  const previousPage = useCallback(() => {
+    if (currentPage > 1) {
+      goToPage(currentPage - 1);
+    }
+  }, [currentPage, goToPage]);
+
+  const goToFirstPage = useCallback(() => {
+    goToPage(1);
+  }, [goToPage]);
+
+  const goToLastPage = useCallback(() => {
+    goToPage(totalActivePages);
+  }, [totalActivePages, goToPage]);
+
+  const rotateClockwise = useCallback(() => rotate(90), [rotate]);
+  const rotateCounterClockwise = useCallback(() => rotate(-90), [rotate]);
+
+  // Setup keyboard shortcuts
+  const shortcuts = useMemo(() => getViewerShortcuts({
+    nextPage,
+    previousPage,
+    firstPage: goToFirstPage,
+    lastPage: goToLastPage,
+    zoomIn,
+    zoomOut,
+    rotateClockwise,
+    rotateCounterClockwise,
+    toggleSidebar: onToggleSidebar,
+    closeDocument,
+  }), [
+    nextPage,
+    previousPage,
+    goToFirstPage,
+    goToLastPage,
+    zoomIn,
+    zoomOut,
+    rotateClockwise,
+    rotateCounterClockwise,
+    onToggleSidebar,
+    closeDocument,
+  ]);
+
+  useKeyboardShortcuts({ shortcuts, enabled: !!document && !isLoading });
+
+  // Auto-navigate if current page is beyond available pages
+  useEffect(() => {
+    if (document && isCurrentPageDeleted && totalActivePages > 0) {
+      // Navigate to last available page if beyond
+      goToPage(Math.min(currentPage, totalActivePages));
+    }
+  }, [isCurrentPageDeleted, currentPage, totalActivePages, goToPage, document]);
 
   // Show loading skeleton
   if (isLoading) {
@@ -53,35 +123,6 @@ export default function PDFViewer({ sidebarOpen, onToggleSidebar }: PDFViewerPro
   if (!document) {
     return null;
   }
-
-  const goToFirstPage = () => goToPage(1);
-  const goToLastPage = () => goToPage(document.numPages);
-  const rotateClockwise = () => rotate(90);
-  const rotateCounterClockwise = () => rotate(-90);
-
-  // Setup keyboard shortcuts
-  const shortcuts = useMemo(() => getViewerShortcuts({
-    nextPage,
-    previousPage,
-    firstPage: goToFirstPage,
-    lastPage: goToLastPage,
-    zoomIn,
-    zoomOut,
-    rotateClockwise,
-    rotateCounterClockwise,
-    toggleSidebar: onToggleSidebar,
-    closeDocument,
-  }), [
-    nextPage,
-    previousPage,
-    zoomIn,
-    zoomOut,
-    closeDocument,
-    onToggleSidebar,
-    document.numPages,
-  ]);
-
-  useKeyboardShortcuts({ shortcuts, enabled: true });
 
   return (
     <Box
@@ -111,9 +152,10 @@ export default function PDFViewer({ sidebarOpen, onToggleSidebar }: PDFViewerPro
       >
         <PDFPage
           documentProxy={document.proxy}
-          pageNumber={currentPage}
+          pageNumber={visiblePageNumber}
           scale={scale}
           rotation={rotation}
+          editorRotation={pageRotation}
         />
       </Box>
     </Box>

@@ -25,6 +25,7 @@ import { useState, useEffect } from 'react';
 import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
 import PDFSearchDialog from './PDFSearchDialog';
 import PageManagerDialog from './PageManagerDialog';
+import { useLivePageState } from '../../hooks/useLivePageState';
 
 interface PDFToolbarProps {
   currentPage: number;
@@ -62,6 +63,10 @@ export default function PDFToolbar({
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [pageManagerOpen, setPageManagerOpen] = useState(false);
 
+  // Get live page state
+  const { totalActivePages } = useLivePageState();
+  const displayTotalPages = totalActivePages > 0 ? totalActivePages : totalPages;
+
   useEffect(() => {
     setPageInput(currentPage.toString());
   }, [currentPage]);
@@ -73,7 +78,7 @@ export default function PDFToolbar({
   const handlePageInputSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const pageNum = parseInt(pageInput, 10);
-    if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= totalPages) {
+    if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= displayTotalPages) {
       onPageChange(pageNum);
     } else {
       setPageInput(currentPage.toString());
@@ -153,7 +158,17 @@ export default function PDFToolbar({
           }}
         />
         <Typography variant="body2" color="text.secondary">
-          / {totalPages}
+          / {displayTotalPages}
+          {displayTotalPages < totalPages && (
+            <Typography 
+              component="span" 
+              variant="caption" 
+              color="warning.main"
+              sx={{ ml: 0.5 }}
+            >
+              ({totalPages - displayTotalPages} deleted)
+            </Typography>
+          )}
         </Typography>
       </Box>
 
@@ -161,7 +176,7 @@ export default function PDFToolbar({
         <span>
           <IconButton
             onClick={onNextPage}
-            disabled={currentPage >= totalPages}
+            disabled={currentPage >= displayTotalPages}
             size="small"
           >
             <NavigateNext />

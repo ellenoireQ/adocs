@@ -1,9 +1,17 @@
 'use client';
 
 import { useRef, useEffect, useState } from 'react';
-import { Box, CircularProgress, Paper } from '@mui/material';
+import { Box, CircularProgress, Paper, Alert } from '@mui/material';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import AnnotationLayer from './AnnotationLayer';
+
+interface PDFPageProps {
+  documentProxy: PDFDocumentProxy;
+  pageNumber: number;
+  scale?: number;
+  rotation?: number;
+  editorRotation?: number; // Additional rotation from editor
+}
 
 interface PDFPageProps {
   documentProxy: PDFDocumentProxy;
@@ -17,12 +25,16 @@ export default function PDFPage({
   pageNumber,
   scale = 1.0,
   rotation = 0,
+  editorRotation = 0,
 }: PDFPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textLayerRef = useRef<HTMLDivElement>(null);
   const [isRendering, setIsRendering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pageSize, setPageSize] = useState<{ width: number; height: number } | null>(null);
+
+  // Combine viewer rotation with editor rotation
+  const totalRotation = rotation + editorRotation;
 
   useEffect(() => {
     let isMounted = true;
@@ -43,7 +55,7 @@ export default function PDFPage({
         }
 
         // Calculate viewport with scale and rotation
-        const viewport = page.getViewport({ scale, rotation });
+        const viewport = page.getViewport({ scale, rotation: totalRotation });
 
         // Store page size for annotation layer
         setPageSize({
@@ -149,7 +161,7 @@ export default function PDFPage({
         renderTask.cancel();
       }
     };
-  }, [documentProxy, pageNumber, scale, rotation]);
+  }, [documentProxy, pageNumber, scale, totalRotation]);
 
   return (
     <Box

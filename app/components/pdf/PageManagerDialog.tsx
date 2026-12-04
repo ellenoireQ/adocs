@@ -16,8 +16,7 @@ import {
   Close,
   Delete,
   Undo,
-  ArrowUpward,
-  ArrowDownward,
+  DragIndicator,
 } from '@mui/icons-material';
 import { usePDF } from '../../context/PDFContext';
 import { usePDFEditor } from '../../context/PDFEditorContext';
@@ -32,6 +31,8 @@ export default function PageManagerDialog({ open, onClose }: PageManagerDialogPr
   const { document } = usePDF();
   const { editState, deletePage, undoDeletePage, reorderPages } = usePDFEditor();
   const [pageOrder, setPageOrder] = useState<number[]>([]);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (document) {
@@ -46,20 +47,52 @@ export default function PageManagerDialog({ open, onClose }: PageManagerDialogPr
 
   if (!document) return null;
 
-  const handleMoveUp = (index: number) => {
-    if (index === 0) return;
-    const newOrder = [...pageOrder];
-    [newOrder[index], newOrder[index - 1]] = [newOrder[index - 1], newOrder[index]];
-    setPageOrder(newOrder);
-    reorderPages({ fromIndex: index, toIndex: index - 1 });
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+    // Set drag image
+    if (e.currentTarget instanceof HTMLElement) {
+      e.dataTransfer.setDragImage(e.currentTarget, 50, 50);
+    }
   };
 
-  const handleMoveDown = (index: number) => {
-    if (index === pageOrder.length - 1) return;
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    
+    if (draggedIndex !== null && draggedIndex !== index) {
+      setDragOverIndex(index);
+    }
+  };
+
+  const handleDragLeave = () => {
+    setDragOverIndex(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    
+    if (draggedIndex === null || draggedIndex === dropIndex) {
+      setDraggedIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    // Reorder the array
     const newOrder = [...pageOrder];
-    [newOrder[index], newOrder[index + 1]] = [newOrder[index + 1], newOrder[index]];
+    const [draggedPage] = newOrder.splice(draggedIndex, 1);
+    newOrder.splice(dropIndex, 0, draggedPage);
+
     setPageOrder(newOrder);
-    reorderPages({ fromIndex: index, toIndex: index + 1 });
+    reorderPages({ fromIndex: draggedIndex, toIndex: dropIndex }, document.numPages);
+    
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
+    setDragOverIndex(null);
   };
 
   const handleDelete = (pageNumber: number) => {
@@ -89,27 +122,71 @@ export default function PageManagerDialog({ open, onClose }: PageManagerDialogPr
 
       <DialogContent dividers>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Reorder, rotate, or delete pages. Changes will be applied when you export the PDF.
+          Drag and drop to reorder pages, or delete unwanted pages. Changes will be applied when you export the PDF.
         </Typography>
 
         <Grid container spacing={2}>
           {pageOrder.map((pageNumber, index) => {
             const isDeleted = editState.deletedPages.has(pageNumber);
             const rotation = editState.rotatedPages.get(pageNumber) || 0;
+            const isDragging = draggedIndex === index;
+            const isDragOver = dragOverIndex === index;
 
             return (
               <Grid item xs={6} sm={4} md={3} key={pageNumber}>
                 <Paper
-                  elevation={isDeleted ? 0 : 2}
+                  draggable={!isDeleted}
+                  onDragStart={(e) => handleDragStart(e, index)}
+                  onDragOver={(e) => handleDragOver(e, index)}
+                  onDragLeave={handleDragLeave}
+                  onDrop={(e) => handleDrop(e, index)}
+                  onDragEnd={handleDragEnd}
+                  elevation={isDragging ? 8 : isDragOver ? 4 : 2}
                   sx={{
                     p: 2,
-                    opacity: isDeleted ? 0.5 : 1,
-                    bgcolor: isDeleted ? 'action.disabledBackground' : 'background.paper',
+                    opacity: isDeleted ? 0.5 : isDragging ? 0.5 : 1,
+                    bgcolor: isDeleted 
+                      ? 'action.disabledBackground' 
+                      : isDragOver 
+                      ? 'action.hover' 
+                      : 'background.paper',
                     position: 'relative',
+                    cursor: isDeleted ? 'default' : 'grab',
+                    transition: 'all 0.2s ease',
+                    transform: isDragging ? 'scale(1.05)' : 'scale(1)',
+                    border: isDragOver ? '2px dashed' : '2px solid transparent',
+                    borderColor: isDragOver ? 'primary.main' : 'transparent',
+                    '&:active': {
+                      cursor: isDeleted ? 'default' : 'grabbing',
+                    },
                   }}
                 >
+                  {/* Drag handle indicator */}
+                  {!isDeleted && (
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        top: 8,
+                        right: 8,
+                        color: 'text.secondary',
+                        display: 'flex',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <DragIndicator fontSize="small" />
+                    </Box>
+                  )}
+
                   {/* Page number */}
-                  <Typography variant="caption" sx={{ mb: 1, display: 'block', textAlign: 'center' }}>
+                  <Typography 
+                    variant="caption" 
+                    sx={{ 
+                      mb: 1, 
+                      display: 'block', 
+                      textAlign: 'center',
+                      fontWeight: 'bold',
+                    }}
+                  >
                     Page {pageNumber}
                     {rotation !== 0 && ` (${rotation}°)`}
                   </Typography>
@@ -126,6 +203,7 @@ export default function PageManagerDialog({ open, onClose }: PageManagerDialogPr
                       mb: 1,
                       border: 1,
                       borderColor: 'divider',
+                      borderRadius: 1,
                     }}
                   >
                     <Typography variant="h4" color="text.secondary">
@@ -135,38 +213,26 @@ export default function PageManagerDialog({ open, onClose }: PageManagerDialogPr
 
                   {/* Actions */}
                   <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
-                    <IconButton
-                      size="small"
-                      onClick={() => handleMoveUp(index)}
-                      disabled={index === 0 || isDeleted}
-                    >
-                      <ArrowUpward fontSize="small" />
-                    </IconButton>
-
-                    <IconButton
-                      size="small"
-                      onClick={() => handleMoveDown(index)}
-                      disabled={index === pageOrder.length - 1 || isDeleted}
-                    >
-                      <ArrowDownward fontSize="small" />
-                    </IconButton>
-
                     {isDeleted ? (
-                      <IconButton
+                      <Button
                         size="small"
                         onClick={() => handleUndoDelete(pageNumber)}
                         color="warning"
+                        startIcon={<Undo fontSize="small" />}
+                        fullWidth
                       >
-                        <Undo fontSize="small" />
-                      </IconButton>
+                        Undo
+                      </Button>
                     ) : (
-                      <IconButton
+                      <Button
                         size="small"
                         onClick={() => handleDelete(pageNumber)}
                         color="error"
+                        startIcon={<Delete fontSize="small" />}
+                        fullWidth
                       >
-                        <Delete fontSize="small" />
-                      </IconButton>
+                        Delete
+                      </Button>
                     )}
                   </Box>
                 </Paper>
@@ -177,10 +243,18 @@ export default function PageManagerDialog({ open, onClose }: PageManagerDialogPr
       </DialogContent>
 
       <DialogActions>
-        <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>
-          {editState.deletedPages.size} page(s) deleted
-        </Typography>
-        <Button onClick={onClose}>Close</Button>
+        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', width: '100%' }}>
+          <Typography variant="body2" color="text.secondary">
+            {editState.deletedPages.size} page(s) deleted
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {editState.reorderedPages.length > 0 ? 'Pages reordered' : ''}
+          </Typography>
+          <Box sx={{ flexGrow: 1 }} />
+          <Button onClick={onClose} variant="contained">
+            Done
+          </Button>
+        </Box>
       </DialogActions>
     </Dialog>
   );
