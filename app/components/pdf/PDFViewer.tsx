@@ -4,6 +4,7 @@ import { useMemo, useEffect, useCallback } from 'react';
 import { Box } from '@mui/material';
 import { usePDF } from '../../context/PDFContext';
 import PDFPage from './PDFPage';
+import PDFScrollView from './PDFScrollView';
 import PDFSidebar from './PDFSidebar';
 import SidebarSkeleton from './SidebarSkeleton';
 import PDFViewerSkeleton from './PDFViewerSkeleton';
@@ -15,9 +16,10 @@ const SIDEBAR_WIDTH = 250;
 interface PDFViewerProps {
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
+  viewMode?: 'single' | 'continuous';
 }
 
-export default function PDFViewer({ sidebarOpen, onToggleSidebar }: PDFViewerProps) {
+export default function PDFViewer({ sidebarOpen, onToggleSidebar, viewMode = 'continuous' }: PDFViewerProps) {
   const {
     document,
     currentPage,
@@ -42,6 +44,8 @@ export default function PDFViewer({ sidebarOpen, onToggleSidebar }: PDFViewerPro
     totalActivePages,
     isCurrentPageDeleted,
   } = useLivePageState();
+
+  const isContinuous = viewMode === 'continuous';
 
   // Smart navigation that skips deleted pages
   const nextPage = useCallback(() => {
@@ -137,27 +141,33 @@ export default function PDFViewer({ sidebarOpen, onToggleSidebar }: PDFViewerPro
       {/* Sidebar with Thumbnails and Outline */}
       {sidebarOpen && <PDFSidebar open={sidebarOpen} onClose={onToggleSidebar} />}
 
-      {/* PDF Display Area */}
-      <Box
-        sx={{
-          flex: 1,
-          overflow: 'auto',
-          bgcolor: 'grey.200',
-          p: 3,
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'flex-start',
-          position: 'relative',
-        }}
-      >
-        <PDFPage
-          documentProxy={document.proxy}
-          pageNumber={visiblePageNumber}
-          scale={scale}
-          rotation={rotation}
-          editorRotation={pageRotation}
-        />
-      </Box>
+      {/* PDF Display Area - Conditional Rendering based on View Mode */}
+      {isContinuous ? (
+        // Continuous Scroll View - All pages in scrollable container
+        <PDFScrollView scale={scale} rotation={rotation} />
+      ) : (
+        // Single Page View - Original behavior
+        <Box
+          sx={{
+            flex: 1,
+            overflow: 'auto',
+            bgcolor: 'grey.200',
+            p: 3,
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'flex-start',
+            position: 'relative',
+          }}
+        >
+          <PDFPage
+            documentProxy={document.proxy}
+            pageNumber={visiblePageNumber}
+            scale={scale}
+            rotation={rotation}
+            editorRotation={pageRotation}
+          />
+        </Box>
+      )}
     </Box>
   );
 }

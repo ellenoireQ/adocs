@@ -8,6 +8,7 @@ import PDFViewer from './pdf/PDFViewer';
 import PDFToolbar from './pdf/PDFToolbar';
 import UnifiedToolbar from './pdf/UnifiedToolbar';
 import PDFInspectorPanel from './pdf/inspector/PDFInspectorPanel';
+import { usePDFViewMode } from '../hooks/usePDFViewMode';
 
 export default function PDFWorkspace() {
   const { 
@@ -28,6 +29,9 @@ export default function PDFWorkspace() {
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  
+  // View mode management
+  const { viewMode, toggleViewMode, isContinuous } = usePDFViewMode('continuous');
 
   const handleFileSelect = async (file: File) => {
     try {
@@ -84,6 +88,8 @@ export default function PDFWorkspace() {
                 onClose={closeDocument}
                 onToggleSidebar={toggleSidebar}
                 sidebarOpen={sidebarOpen}
+                viewMode={viewMode}
+                onToggleViewMode={toggleViewMode}
               />
             </Box>
           )}
@@ -103,7 +109,11 @@ export default function PDFWorkspace() {
             minHeight: 0,
             position: 'relative',
           }}>
-            <PDFViewer sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar} />
+            <PDFViewer 
+              sidebarOpen={sidebarOpen} 
+              onToggleSidebar={toggleSidebar}
+              viewMode={viewMode}
+            />
             
             {/* Inspector Panel */}
             <PDFInspectorPanel open={inspectorOpen} onClose={() => setInspectorOpen(false)} />

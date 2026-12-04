@@ -20,12 +20,15 @@ import {
   Help,
   Search,
   ViewModule,
+  ViewAgenda,
+  ViewDay,
 } from '@mui/icons-material';
 import { useState, useEffect } from 'react';
 import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
 import PDFSearchDialog from './PDFSearchDialog';
 import PageManagerDialog from './PageManagerDialog';
 import { useLivePageState } from '../../hooks/useLivePageState';
+import { PDFViewMode } from '../../hooks/usePDFViewMode';
 
 interface PDFToolbarProps {
   currentPage: number;
@@ -41,6 +44,8 @@ interface PDFToolbarProps {
   fileName?: string;
   onToggleSidebar?: () => void;
   sidebarOpen?: boolean;
+  viewMode?: PDFViewMode;
+  onToggleViewMode?: () => void;
 }
 
 export default function PDFToolbar({
@@ -57,6 +62,8 @@ export default function PDFToolbar({
   fileName,
   onToggleSidebar,
   sidebarOpen = false,
+  viewMode = 'continuous',
+  onToggleViewMode,
 }: PDFToolbarProps) {
   const [pageInput, setPageInput] = useState(currentPage.toString());
   const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false);
@@ -204,6 +211,18 @@ export default function PDFToolbar({
       </Tooltip>
 
       <Divider orientation="vertical" flexItem sx={{ mx: 1 }} />
+
+      {/* View Mode Toggle */}
+      {onToggleViewMode && (
+        <>
+          <Tooltip title={viewMode === 'continuous' ? 'Single page view' : 'Continuous scroll'}>
+            <IconButton onClick={onToggleViewMode} size="small">
+              {viewMode === 'continuous' ? <ViewDay /> : <ViewAgenda />}
+            </IconButton>
+          </Tooltip>
+          <Divider orientation="vertical" flexItem sx={{ mx: 1 }} />
+        </>
+      )}
 
       {/* Rotate */}
       <Tooltip title="Rotate clockwise">
