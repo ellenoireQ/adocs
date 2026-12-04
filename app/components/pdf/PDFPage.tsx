@@ -3,6 +3,7 @@
 import { useRef, useEffect, useState } from 'react';
 import { Box, CircularProgress, Paper } from '@mui/material';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
+import AnnotationLayer from './AnnotationLayer';
 
 interface PDFPageProps {
   documentProxy: PDFDocumentProxy;
@@ -21,6 +22,7 @@ export default function PDFPage({
   const textLayerRef = useRef<HTMLDivElement>(null);
   const [isRendering, setIsRendering] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pageSize, setPageSize] = useState<{ width: number; height: number } | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -42,6 +44,12 @@ export default function PDFPage({
 
         // Calculate viewport with scale and rotation
         const viewport = page.getViewport({ scale, rotation });
+
+        // Store page size for annotation layer
+        setPageSize({
+          width: viewport.width / scale,
+          height: viewport.height / scale,
+        });
 
         // Prepare canvas with high DPI support
         const canvas = canvasRef.current;
@@ -205,6 +213,16 @@ export default function PDFPage({
             userSelect: 'text',
           }}
         />
+        {/* Annotation Layer */}
+        {pageSize && (
+          <AnnotationLayer
+            pageNumber={pageNumber}
+            scale={scale}
+            rotation={rotation}
+            pageWidth={pageSize.width}
+            pageHeight={pageSize.height}
+          />
+        )}
       </Paper>
     </Box>
   );

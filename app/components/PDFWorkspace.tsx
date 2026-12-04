@@ -6,6 +6,7 @@ import { useState } from 'react';
 import PDFUploader from './pdf/PDFUploader';
 import PDFViewer from './pdf/PDFViewer';
 import PDFToolbar from './pdf/PDFToolbar';
+import AnnotationToolbar from './pdf/AnnotationToolbar';
 
 export default function PDFWorkspace() {
   const { 
@@ -77,6 +78,11 @@ export default function PDFWorkspace() {
               onToggleSidebar={toggleSidebar}
               sidebarOpen={sidebarOpen}
             />
+          </Box>
+
+          {/* Annotation Toolbar */}
+          <Box sx={{ flexShrink: 0, px: 2, py: 1, zIndex: 10 }}>
+            <AnnotationToolbar />
           </Box>
 
           {/* Main Content - PDF Viewer */}
