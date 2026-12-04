@@ -41,6 +41,7 @@ export function PDFProvider({ children }: { children: ReactNode }) {
         numPages: pdfProxy.numPages,
         fileName: file.name,
         fileSize: file.size,
+        file: file, // Store original file for export
       };
 
       setState(prev => ({

@@ -5,6 +5,7 @@ export interface PDFDocument {
   numPages: number;
   fileName: string;
   fileSize: number;
+  file?: File; // Original file for export
 }
 
 export interface PDFPageInfo {

@@ -19,10 +19,12 @@ import {
   ViewSidebar,
   Help,
   Search,
+  ViewModule,
 } from '@mui/icons-material';
 import { useState, useEffect } from 'react';
 import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
 import PDFSearchDialog from './PDFSearchDialog';
+import PageManagerDialog from './PageManagerDialog';
 
 interface PDFToolbarProps {
   currentPage: number;
@@ -58,6 +60,7 @@ export default function PDFToolbar({
   const [pageInput, setPageInput] = useState(currentPage.toString());
   const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false);
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
+  const [pageManagerOpen, setPageManagerOpen] = useState(false);
 
   useEffect(() => {
     setPageInput(currentPage.toString());
@@ -196,6 +199,15 @@ export default function PDFToolbar({
 
       <Divider orientation="vertical" flexItem sx={{ mx: 1 }} />
 
+      {/* Page Manager */}
+      <Tooltip title="Manage pages">
+        <IconButton onClick={() => setPageManagerOpen(true)} size="small">
+          <ViewModule fontSize="small" />
+        </IconButton>
+      </Tooltip>
+
+      <Divider orientation="vertical" flexItem sx={{ mx: 1 }} />
+
       {/* Search */}
       <Tooltip title="Search in document">
         <IconButton onClick={() => setSearchDialogOpen(true)} size="small">
@@ -229,6 +241,12 @@ export default function PDFToolbar({
       <PDFSearchDialog
         open={searchDialogOpen}
         onClose={() => setSearchDialogOpen(false)}
+      />
+
+      {/* Page Manager Dialog */}
+      <PageManagerDialog
+        open={pageManagerOpen}
+        onClose={() => setPageManagerOpen(false)}
       />
     </Toolbar>
   );
