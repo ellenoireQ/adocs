@@ -1,8 +1,10 @@
 'use client';
 
-import { useRef, useEffect, useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, type UIEvent } from 'react';
 import { Box } from '@mui/material';
+import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
 import { usePDF } from '../../context/PDFContext';
+import { usePDFEditor } from '../../context/PDFEditorContext';
 import { useLivePageState } from '../../hooks/useLivePageState';
 import PDFPage from './PDFPage';
 
@@ -13,143 +15,134 @@ interface PDFScrollViewProps {
 
 export default function PDFScrollView({ scale, rotation }: PDFScrollViewProps) {
   const { document, currentPage, goToPage } = usePDF();
-  const { activePages, pageRotation } = useLivePageState();
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
-  const [isScrolling, setIsScrolling] = useState(false);
+  const { editState } = usePDFEditor();
+  const { activePages } = useLivePageState();
+  const virtuosoRef = useRef<VirtuosoHandle>(null);
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrollDrivenPageRef = useRef<number | null>(null);
 
-  // Update current page based on scroll position
-  const handleScroll = useCallback(() => {
-    if (!scrollContainerRef.current || isScrolling) return;
+  const handleScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
+    if (!document) return;
 
-    const container = scrollContainerRef.current;
-    const scrollTop = container.scrollTop;
-    const containerHeight = container.clientHeight;
-    const scrollCenter = scrollTop + containerHeight / 2;
+    const container = event.currentTarget;
+    if (scrollTimeoutRef.current !== null) {
+      clearTimeout(scrollTimeoutRef.current);
+    }
 
-    // Find which page is in the center of viewport
-    let closestPage = 1;
-    let minDistance = Infinity;
-
-    pageRefs.current.forEach((pageElement, displayIndex) => {
-      const rect = pageElement.getBoundingClientRect();
+    scrollTimeoutRef.current = setTimeout(() => {
       const containerRect = container.getBoundingClientRect();
-      const pageCenter = rect.top - containerRect.top + scrollTop + rect.height / 2;
-      const distance = Math.abs(pageCenter - scrollCenter);
+      const viewportCenter = containerRect.top + container.clientHeight / 2;
+      const renderedPages = container.querySelectorAll<HTMLElement>('[data-display-page]');
 
-      if (distance < minDistance) {
-        minDistance = distance;
-        closestPage = displayIndex;
-      }
-    });
+      let closestPage: number | null = null;
+      let closestDistance = Infinity;
 
-    if (closestPage !== currentPage) {
-      goToPage(closestPage);
-    }
-  }, [currentPage, goToPage, isScrolling]);
+      renderedPages.forEach((element) => {
+        const pageNumber = Number(element.dataset.displayPage);
+        const rect = element.getBoundingClientRect();
+        const distance = Math.abs(rect.top + rect.height / 2 - viewportCenter);
 
-  // Throttled scroll handler
-  useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
-
-    let timeoutId: NodeJS.Timeout;
-    const throttledScroll = () => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        handleScroll();
-      }, 150);
-    };
-
-    container.addEventListener('scroll', throttledScroll, { passive: true });
-    return () => {
-      container.removeEventListener('scroll', throttledScroll);
-      clearTimeout(timeoutId);
-    };
-  }, [handleScroll]);
-
-  // Scroll to current page when it changes externally (e.g., from toolbar)
-  useEffect(() => {
-    if (!scrollContainerRef.current) return;
-
-    const pageElement = pageRefs.current.get(currentPage);
-    if (pageElement) {
-      setIsScrolling(true);
-      pageElement.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
+        if (Number.isFinite(pageNumber) && distance < closestDistance) {
+          closestPage = pageNumber;
+          closestDistance = distance;
+        }
       });
-      
-      // Reset scrolling flag after animation
-      setTimeout(() => {
-        setIsScrolling(false);
-      }, 500);
+
+      if (closestPage !== null && closestPage !== currentPage) {
+        scrollDrivenPageRef.current = closestPage;
+        goToPage(closestPage);
+      }
+    }, 120);
+  }, [currentPage, document, goToPage]);
+
+  useEffect(() => {
+    if (!document || activePages.length === 0) return;
+
+    if (scrollDrivenPageRef.current === currentPage) {
+      scrollDrivenPageRef.current = null;
+      return;
     }
-  }, [currentPage]);
+
+    scrollDrivenPageRef.current = null;
+    virtuosoRef.current?.scrollToIndex({
+      index: Math.max(0, Math.min(currentPage - 1, activePages.length - 1)),
+      align: 'center',
+      behavior: 'smooth',
+    });
+  }, [activePages, currentPage, document]);
+
+  useEffect(() => () => {
+    if (scrollTimeoutRef.current !== null) {
+      clearTimeout(scrollTimeoutRef.current);
+    }
+  }, []);
 
   if (!document) return null;
 
   return (
     <Box
-      ref={scrollContainerRef}
       sx={{
         flex: 1,
-        overflow: 'auto',
+        minWidth: 0,
+        minHeight: 0,
         bgcolor: 'background.default',
-        p: 3,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 2,
         position: 'relative',
       }}
     >
-      {activePages.map((actualPageNumber, displayIndex) => {
-        const displayPageNumber = displayIndex + 1;
-        
-        return (
-          <Box
-            key={actualPageNumber}
-            ref={(el) => {
-              if (el) {
-                pageRefs.current.set(displayPageNumber, el);
-              } else {
-                pageRefs.current.delete(displayPageNumber);
-              }
-            }}
-            sx={{
-              position: 'relative',
-              mb: 2,
-              // Add page number indicator
-              '&::before': {
-                content: `"Page ${displayPageNumber}"`,
-                position: 'absolute',
-                top: -24,
-                left: '50%',
-                transform: 'translateX(-50%)',
-                fontSize: '0.75rem',
-                color: 'text.secondary',
-                bgcolor: 'background.paper',
-                px: 1,
-                py: 0.5,
-                borderRadius: 1,
-                zIndex: 1,
-                opacity: 0.8,
-                border: 1,
-                borderColor: 'divider',
-              },
-            }}
-          >
-            <PDFPage
-              documentProxy={document.proxy}
-              pageNumber={actualPageNumber}
-              scale={scale}
-              rotation={rotation}
-              editorRotation={pageRotation}
-            />
-          </Box>
-        );
-      })}
+      <Virtuoso
+        ref={virtuosoRef}
+        style={{ height: '100%', width: '100%' }}
+        totalCount={activePages.length}
+        computeItemKey={(index) => activePages[index] ?? index}
+        increaseViewportBy={{ top: 400, bottom: 400 }}
+        onScroll={handleScroll}
+        itemContent={(displayIndex) => {
+          const actualPageNumber = activePages[displayIndex];
+          if (actualPageNumber === undefined) return null;
+
+          const displayPageNumber = displayIndex + 1;
+          const editorRotation = editState.rotatedPages.get(actualPageNumber) || 0;
+
+          return (
+            <Box
+              data-display-page={displayPageNumber}
+              sx={{
+                position: 'relative',
+                display: 'flex',
+                justifyContent: 'center',
+                px: 3,
+                pt: 3,
+                pb: 2,
+                '&::before': {
+                  content: `"Page ${displayPageNumber}"`,
+                  position: 'absolute',
+                  top: 3,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  fontSize: '0.75rem',
+                  color: 'text.secondary',
+                  bgcolor: 'background.paper',
+                  px: 1,
+                  py: 0.5,
+                  borderRadius: 1,
+                  zIndex: 1,
+                  opacity: 0.8,
+                  border: 1,
+                  borderColor: 'divider',
+                },
+              }}
+            >
+              <PDFPage
+                documentProxy={document.proxy}
+                pageNumber={actualPageNumber}
+                scale={scale}
+                rotation={rotation}
+                editorRotation={editorRotation}
+              />
+            </Box>
+          );
+        }}
+      />
     </Box>
   );
 }
