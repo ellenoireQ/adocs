@@ -44,7 +44,7 @@ export default function Home() {
             </Link>
             <Box sx={{ flexGrow: 1 }} />
             <ThemeModeButton />
-            <RouteButton href="/dashboard">
+            <RouteButton href="/workspace">
               Start
             </RouteButton>
           </Stack>
@@ -124,7 +124,7 @@ export default function Home() {
             </Stack>
 
             <Box sx={{ mt: 1, alignSelf: 'flex-start' }}>
-              <RouteButton href="/dashboard" size="large">
+              <RouteButton href="/workspace" size="large">
                 Start with a PDF
               </RouteButton>
             </Box>

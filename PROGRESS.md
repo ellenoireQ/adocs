@@ -1,6 +1,6 @@
 # PaperMind - Progress Tracking
 
-**Status terakhir diperbarui**: 4 Desember 2026 - 8:00 PM WIB
+**Status terakhir diperbarui**: 4 Desember 2026 - 8:50 PM WIB
 
 **Current Status**: ✅ Phase 1-5 COMPLETE + Performance/UX; 🔄 Python API integrated with web  
 **Frontend Dev Server**: http://localhost:3000  
@@ -12,6 +12,8 @@
 - 🐍 FastAPI + PyMuPDF backend foundation untuk PDF inspection!
 - 🔗 Web inspector menggunakan backend Python untuk metadata, dimensi, dan statistik PDF!
 - 🏠 Homepage mengarah ke dashboard dengan pilihan workspace, inspeksi, dan konversi!
+- 🧭 `/workspace` kini menjadi dashboard utama; PDF editor tersedia di `/editor`.
+- 🖱️ Text selection memakai text layer PDF.js agar posisi span mengikuti viewport dokumen.
 
 ---
 
@@ -880,4 +882,14 @@ papermind/
 - **Toolbar**: Convert to Word, export annotations, and export PDF use icon controls with tooltips and accessible names.
 - **Runtime fixes**: Keep virtualized thumbnail item rendering stable and prevent inspector auto-extraction from retrying indefinitely after empty or failed results.
 - **Validation**: Focused ESLint passed with one existing unused-variable warning. The production bundle compiles; TypeScript checking remains blocked by existing MUI prop, annotation-union, and PDF `BlobPart` type errors.
+
+### 2026-12-04: Workspace Dashboard and Editor Route
+- **Navigation**: The homepage Start action opens `/workspace`; the previous PDF editor is now at `/editor`, with a return link to the dashboard.
+- **Dashboard**: Added a Notion-inspired, minimalist workspace with a sidebar, a current-document state, and direct links to inspection and conversion tools.
+- **Compatibility**: `/dashboard` redirects to `/workspace` so existing links continue to work.
+
+### 2026-12-04: PDF Text Selection Alignment
+- **Implementation**: Replace hand-positioned text spans with PDF.js `TextLayer` so selection geometry uses the same viewport transform as the rendered page.
+- **Styling**: Apply the matching scale variables and PDF.js text-layer selection styles, including rotated pages.
+- **Validation**: The production bundle compiles and focused ESLint passes with two existing unused-variable warnings; full type-check remains blocked by unrelated existing errors.
 
