@@ -88,7 +88,7 @@ export default function WorkspaceDashboard() {
               textDecoration: 'none',
             }}
           >
-            <DescriptionOutlined size={18} aria-hidden="true"  strokeWidth={1.75}/>
+            <Box component="img" src="/brand/papermind-icon.svg" alt="" aria-hidden="true" sx={{ width: 26, height: 26, flexShrink: 0 }} />
             {sidebarExpanded && (
               <Typography variant="body1" sx={{ fontWeight: 650 }}>
                 {t('app.name')}
