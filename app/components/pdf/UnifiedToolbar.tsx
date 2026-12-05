@@ -24,7 +24,6 @@ import {
   Info,
   LayoutGrid,
   LucideIcon,
-  MoreHorizontal,
   MousePointer2,
   TextCursorInput,
   Move,
@@ -61,7 +60,6 @@ import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
 import PDFSearchDialog from './PDFSearchDialog';
 import PageManagerDialog from './PageManagerDialog';
 import PDFToWordButton from './PDFToWordButton';
-import PDFOperationsDialog from './PDFOperationsDialog';
 import PDFToolsDialog from './PDFToolsDialog';
 
 const ICON_SIZE = 18;
@@ -185,7 +183,6 @@ export default function UnifiedToolbar({
   const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false);
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [pageManagerOpen, setPageManagerOpen] = useState(false);
-  const [pdfOperationsOpen, setPdfOperationsOpen] = useState(false);
   const [pdfToolsOpen, setPdfToolsOpen] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
@@ -601,12 +598,6 @@ export default function UnifiedToolbar({
           </IconButton>
         </Tooltip>
 
-        <Tooltip title="Merge, split, or compress PDFs">
-          <IconButton size="small" onClick={() => setPdfOperationsOpen(true)} aria-label="PDF operations">
-            <MoreHorizontal size={ICON_SIZE} strokeWidth={ICON_STROKE} />
-          </IconButton>
-        </Tooltip>
-
         <Tooltip title="Search in document">
           <IconButton size="small" onClick={() => setSearchDialogOpen(true)} aria-label="Search in document">
             <Search size={ICON_SIZE} strokeWidth={ICON_STROKE} />
@@ -684,15 +675,6 @@ export default function UnifiedToolbar({
       <PageManagerDialog
         open={pageManagerOpen}
         onClose={() => setPageManagerOpen(false)}
-      />
-      <PDFOperationsDialog
-        key={
-          pdfDocument?.file
-            ? `${pdfDocument.file.name}-${pdfDocument.file.size}-${pdfDocument.file.lastModified}`
-            : 'no-document'
-        }
-        open={pdfOperationsOpen}
-        onClose={() => setPdfOperationsOpen(false)}
       />
       <PDFToolsDialog
         open={pdfToolsOpen}
