@@ -7,6 +7,7 @@ import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import AnnotationLayer from './AnnotationLayer';
 import { useAnnotations } from '../../context/AnnotationContext';
 import { usePDF } from '../../context/PDFContext';
+import { usePDFEditor } from '../../context/PDFEditorContext';
 import { editPDFTextWithAPI } from '../../lib/pdf-api';
 
 interface PDFPageProps {
@@ -32,11 +33,12 @@ export default function PDFPage({
   const textLayerRef = useRef<HTMLDivElement>(null);
   const { document: pdfDocument, loadDocument } = usePDF();
   const { currentTool } = useAnnotations();
+  const { textEditMode } = usePDFEditor();
   const [notice, setNotice] = useState<{ severity: 'warning' | 'error'; message: string } | null>(null);
 
   // Double-click a text span (select mode only) to edit it in place.
   const handleTextDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (currentTool.type !== null || !pdfDocument?.file) return;
+    if (!textEditMode || !pdfDocument?.file) return;
     const span = event.target as HTMLElement;
     if (span.tagName !== 'SPAN' || span.isContentEditable) return;
     const original = span.textContent?.trim() ?? '';

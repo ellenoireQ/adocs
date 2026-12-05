@@ -26,6 +26,7 @@ import {
   LucideIcon,
   MoreHorizontal,
   MousePointer2,
+  TextCursorInput,
   Paintbrush,
   Pen,
   PenLine,
@@ -170,6 +171,8 @@ export default function UnifiedToolbar({
     exportPDF,
     setPendingPlacement,
     insertBlankPage,
+    textEditMode,
+    setTextEditMode,
   } = usePDFEditor();
   const { visiblePageNumber } = useLivePageState();
 
@@ -189,6 +192,7 @@ export default function UnifiedToolbar({
     _event: React.MouseEvent<HTMLElement>,
     value: ToolbarAnnotationType | null,
   ) => {
+    setTextEditMode(false);
     if (value === 'select') {
       setAnnotationType(null);
     } else if (value !== null) {
@@ -328,6 +332,24 @@ export default function UnifiedToolbar({
         bgcolor: 'background.paper',
       }}
     >
+      {/* Text edit mode: double-click text in the PDF to replace it */}
+      <Box sx={groupSx}>
+        <Tooltip title={textEditMode ? 'Keluar dari mode edit teks' : 'Edit teks PDF'} enterDelay={300}>
+          <ToggleButton
+            value='text-edit'
+            selected={textEditMode}
+            onChange={() => setTextEditMode(!textEditMode)}
+            size='small'
+            aria-label='Edit teks PDF'
+            sx={{ display: 'flex', gap: 0.5 }}
+          >
+            <TextCursorInput size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </ToggleButton>
+        </Tooltip>
+      </Box>
+
+      <Divider orientation='vertical' flexItem sx={dividerSx} />
+
       {/* Pointer and markup */}
       <Box sx={groupSx}>
         <ToggleButtonGroup
