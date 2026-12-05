@@ -8,6 +8,9 @@ interface ToolPageProps {
   params: Promise<{ slug: string }>;
 }
 
+// The slug decides between the tool and a 404, so this route must block until it is known.
+export const instant = false;
+
 export function generateStaticParams() {
   return TOOLS.map((tool) => ({ slug: tool.slug }));
 }
