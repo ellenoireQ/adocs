@@ -59,6 +59,7 @@ const PDFEditorContext = createContext<PDFEditorContextType | undefined>(undefin
 
 export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
   const { document } = usePDF();
+  const { clearAnnotations } = useAnnotations();
   const [editState, setEditState] = useState<PDFEditState>(EMPTY_EDIT_STATE);
   const [pendingPlacement, setPendingPlacement] = useState<PendingPlacement | null>(null);
 
@@ -66,7 +67,8 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setEditState(EMPTY_EDIT_STATE);
     setPendingPlacement(null);
-  }, [document]);
+    clearAnnotations();
+  }, [document, clearAnnotations]);
 
   const hasUnsavedChanges = useMemo(() => {
     const reordered = editState.reorderedPages.some((p, i) => p !== i + 1);

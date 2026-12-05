@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import {
   Annotation,
   AnnotationType,
@@ -12,6 +12,12 @@ import {
 interface AnnotationContextType {
   // Annotations data
   annotations: Annotation[];
+
+  // History
+  canUndo: boolean;
+  canRedo: boolean;
+  undo: () => void;
+  redo: () => void;
   
   // Current tool
   currentTool: AnnotationTool;
@@ -41,17 +47,67 @@ interface AnnotationContextType {
   importAnnotations: (json: string) => void;
 }
 
+const MAX_HISTORY = 100;
+
 const AnnotationContext = createContext<AnnotationContextType | undefined>(undefined);
 
 export function AnnotationProvider({ children }: { children: React.ReactNode }) {
-  const [annotations, setAnnotations] = useState<Annotation[]>([]);
+  const [history, setHistory] = useState<{ past: Annotation[][]; present: Annotation[]; future: Annotation[][] }>({
+    past: [],
+    present: [],
+    future: [],
+  });
+  const annotations = history.present;
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const commitAnnotations = useCallback((updater: (prev: Annotation[]) => Annotation[]) => {
+    setHistory((h) => {
+      const next = updater(h.present);
+      if (next === h.present) return h;
+      return { past: [...h.past, h.present].slice(-MAX_HISTORY), present: next, future: [] };
+    });
+  }, []);
+  const undo = useCallback(() => {
+    setHistory((h) => {
+      if (h.past.length === 0) return h;
+      const prev = h.past[h.past.length - 1];
+      return { past: h.past.slice(0, -1), present: prev, future: [h.present, ...h.future] };
+    });
+    setSelectedAnnotationId(null);
+  }, []);
+  const redo = useCallback(() => {
+    setHistory((h) => {
+      if (h.future.length === 0) return h;
+      const [next, ...rest] = h.future;
+      return { past: [...h.past, h.present], present: next, future: rest };
+    });
+    setSelectedAnnotationId(null);
+  }, []);
+  const canUndo = history.past.length > 0;
+  const canRedo = history.future.length > 0;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [undo, redo]);
   const [currentTool, setCurrentTool] = useState<AnnotationTool>({
     type: null,
     color: DEFAULT_ANNOTATION_SETTINGS.color,
     lineWidth: DEFAULT_ANNOTATION_SETTINGS.lineWidth,
     fontSize: DEFAULT_ANNOTATION_SETTINGS.fontSize,
   });
-  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
 
   // Tool actions
   const setAnnotationType = useCallback((type: AnnotationType | null) => {
@@ -72,25 +128,25 @@ export function AnnotationProvider({ children }: { children: React.ReactNode }) 
 
   // Annotation CRUD
   const addAnnotation = useCallback((annotation: Annotation) => {
-    setAnnotations((prev) => [...prev, annotation]);
-  }, []);
+    commitAnnotations((prev) => [...prev, annotation]);
+  }, [commitAnnotations]);
 
   const updateAnnotation = useCallback((id: string, updates: Partial<Annotation>) => {
-    setAnnotations((prev) =>
+    commitAnnotations((prev) =>
       prev.map((ann) =>
         ann.id === id
-          ? { ...ann, ...updates, updatedAt: Date.now() }
+          ? ({ ...ann, ...updates, updatedAt: Date.now() } as Annotation)
           : ann
       )
     );
-  }, []);
+  }, [commitAnnotations]);
 
   const deleteAnnotation = useCallback((id: string) => {
-    setAnnotations((prev) => prev.filter((ann) => ann.id !== id));
+    commitAnnotations((prev) => prev.filter((ann) => ann.id !== id));
     if (selectedAnnotationId === id) {
       setSelectedAnnotationId(null);
     }
-  }, [selectedAnnotationId]);
+  }, [selectedAnnotationId, commitAnnotations]);
 
   const selectAnnotation = useCallback((id: string | null) => {
     setSelectedAnnotationId(id);
@@ -105,12 +161,12 @@ export function AnnotationProvider({ children }: { children: React.ReactNode }) 
   );
 
   const clearAnnotations = useCallback(() => {
-    setAnnotations([]);
+    setHistory({ past: [], present: [], future: [] });
     setSelectedAnnotationId(null);
   }, []);
 
   const loadAnnotations = useCallback((newAnnotations: Annotation[]) => {
-    setAnnotations(newAnnotations);
+    setHistory({ past: [], present: newAnnotations, future: [] });
     setSelectedAnnotationId(null);
   }, []);
 
@@ -132,6 +188,10 @@ export function AnnotationProvider({ children }: { children: React.ReactNode }) 
   const value = useMemo(
     () => ({
       annotations,
+      canUndo,
+      canRedo,
+      undo,
+      redo,
       currentTool,
       selectedAnnotationId,
       setAnnotationType,
@@ -150,6 +210,10 @@ export function AnnotationProvider({ children }: { children: React.ReactNode }) 
     }),
     [
       annotations,
+      canUndo,
+      canRedo,
+      undo,
+      redo,
       currentTool,
       selectedAnnotationId,
       setAnnotationType,

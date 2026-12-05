@@ -38,6 +38,7 @@ import {
   Type,
   Underline,
   Undo2,
+  Redo2,
   X,
 } from 'lucide-react';
 import { useState, useRef } from 'react';
@@ -141,6 +142,10 @@ export default function UnifiedToolbar({
     deleteAnnotation: deleteAnnot,
     exportAnnotations,
     annotations,
+    canUndo,
+    canRedo,
+    undo,
+    redo,
   } = useAnnotations();
 
   const { currentPage, document: pdfDocument } = usePDF();
@@ -365,6 +370,20 @@ export default function UnifiedToolbar({
           </MenuItem>
         ))}
       </Select>
+      <Tooltip title="Undo annotation (Ctrl+Z)">
+        <span>
+          <IconButton size="small" onClick={undo} disabled={!canUndo} aria-label="Undo annotation" sx={{ width: 34, height: 34 }}>
+            <Undo2 size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </span>
+      </Tooltip>
+      <Tooltip title="Redo annotation (Ctrl+Y)">
+        <span>
+          <IconButton size="small" onClick={redo} disabled={!canRedo} aria-label="Redo annotation" sx={{ width: 34, height: 34 }}>
+            <Redo2 size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </span>
+      </Tooltip>
       <Tooltip title="Delete selected annotation">
         <span>
           <IconButton
