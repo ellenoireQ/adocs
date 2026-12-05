@@ -65,6 +65,13 @@ def test_protect_then_unlock_roundtrip():
     assert unlocked.page_count == 1
 
 
+def test_protect_owner_password_is_not_derived_from_user_password():
+    protected = protect_pdf(make_pdf(1), "secret1")
+    document = fitz.open(stream=protected, filetype="pdf")
+    assert not document.authenticate("secret1-owner")
+    document.close()
+
+
 def test_pdf_to_jpg_returns_zip_with_one_jpg_per_page():
     archive = zipfile.ZipFile(io.BytesIO(pdf_to_jpg(make_pdf(2), 72)))
     names = sorted(archive.namelist())
@@ -167,6 +174,12 @@ def test_redact_text_requires_match() -> None:
 def test_edit_metadata_sets_title() -> None:
     result = edit_metadata(make_pdf(1), "Report", "Me", "", "")
     assert fitz.open(stream=result, filetype="pdf").metadata["title"] == "Report"
+
+
+def test_edit_metadata_keeps_fields_left_blank() -> None:
+    first = edit_metadata(make_pdf(1), "Report", "Me", "", "")
+    second = edit_metadata(first, "", "", "", "")
+    assert fitz.open(stream=second, filetype="pdf").metadata["title"] == "Report"
 
 
 def test_extract_images_requires_images() -> None:

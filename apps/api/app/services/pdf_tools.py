@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import secrets
 import zipfile
 from typing import Literal
 
@@ -88,12 +89,14 @@ def protect_pdf(content: bytes, password: str) -> bytes:
         if document.is_encrypted:
             raise PDFToolError("The PDF is already protected.")
         permissions = fitz.PDF_PERM_PRINT | fitz.PDF_PERM_COPY | fitz.PDF_PERM_ANNOTATE
+        # A random owner password keeps the permission restrictions enforceable:
+        # a derived one would let anyone who knows the open password lift them.
         return document.tobytes(
             garbage=3,
             deflate=True,
             encryption=fitz.PDF_ENCRYPT_AES_256,
             user_pw=password,
-            owner_pw=password + "-owner",
+            owner_pw=secrets.token_urlsafe(24),  # PyMuPDF caps passwords at 40 characters
             permissions=permissions,
         )
     finally:
@@ -341,9 +344,11 @@ def edit_metadata(content: bytes, title: str, author: str, subject: str, keyword
         if document.is_encrypted:
             raise PDFToolError("Unlock the PDF before editing its metadata.")
         metadata = dict(document.metadata or {})
-        metadata.update(
-            {"title": title, "author": author, "subject": subject, "keywords": keywords}
-        )
+        # Blank fields keep the current value instead of silently erasing it.
+        fields = {"title": title, "author": author, "subject": subject, "keywords": keywords}
+        for key, value in fields.items():
+            if value.strip():
+                metadata[key] = value.strip()
         document.set_metadata(metadata)
         return _save(document)
     finally:
