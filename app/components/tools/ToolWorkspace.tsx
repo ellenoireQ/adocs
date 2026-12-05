@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { Alert, Box, Button, Container, IconButton, Paper, Stack, TextField, Typography, MenuItem } from '@mui/material';
 import { ArrowLeft, Download, FileUp, Play, X } from 'lucide-react';
 
-import { getPDFFileError, createPDFBlob, mergePDFs, splitPDF } from '../../lib/pdf-tools';
+import { getPDFFileError } from '../../lib/pdf-tools';
 import { runPDFToolWithAPI } from '../../lib/tools-api';
 import { useI18n } from '../../lib/i18n/I18nProvider';
 import { getToolBySlug, type ToolDefinition, type ToolField } from '../../lib/tool-catalog';
@@ -65,8 +65,7 @@ function ToolWorkspaceContent({
   initialFile: File | null;
 }) {
   const { t } = useI18n();
-  const multiple = tool.runner.type === 'api' ? tool.runner.multiple : true;
-  const accept = tool.runner.type === 'api' ? tool.runner.accept : 'application/pdf,.pdf';
+  const { multiple, accept } = tool.runner;
 
   const [files, setFiles] = useState<File[]>(() => (initialFile ? [initialFile] : []));
   const [values, setValues] = useState<Record<string, string>>(() => initialValues(tool.fields));
@@ -103,16 +102,16 @@ function ToolWorkspaceContent({
 
   const validate = (): string => {
     if (files.length === 0) return t('tools.addFileFirst');
-    const isSplit = tool.runner.type === 'client' && Boolean(values.ranges?.trim());
-    if (tool.runner.type === 'client' && !isSplit && files.length < 2) {
-      return t('tools.addTwoFiles');
+    if (tool.slug === 'merge-split') {
+      const isSplit = Boolean(values.ranges?.trim());
+      if (isSplit && files.length > 1) return t('tools.splitOneFile');
+      if (!isSplit && files.length < 2) return t('tools.addTwoFiles');
     }
-    if (isSplit && files.length > 1) {
-      return t('tools.splitOneFile');
-    }
-    if (tool.runner.type === 'api' && tool.runner.accept === 'application/pdf,.pdf') {
-      const fileError = getPDFFileError(files[0]);
-      if (fileError) return fileError;
+    if (accept === 'application/pdf,.pdf') {
+      for (const file of files) {
+        const fileError = getPDFFileError(file);
+        if (fileError) return fileError;
+      }
     }
     for (const field of tool.fields) {
       const value = values[field.name] ?? '';
@@ -139,23 +138,8 @@ function ToolWorkspaceContent({
     setError('');
     setResults([]);
     try {
-      if (tool.runner.type === 'client') {
-        if (!values.ranges?.trim()) {
-          const bytes = await mergePDFs(files);
-          setResults([{ name: 'merged.pdf', blob: createPDFBlob(bytes) }]);
-        } else {
-          const outputs = await splitPDF(files[0], values.ranges);
-          setResults(
-            outputs.map((output, index) => ({
-              name: `split-${index + 1}.pdf`,
-              blob: createPDFBlob(output.bytes),
-            })),
-          );
-        }
-      } else {
-        const output = await runPDFToolWithAPI(tool.runner.endpoint, files, values, tool.slug);
-        setResults([{ name: output.fileName, blob: output.blob }]);
-      }
+      const output = await runPDFToolWithAPI(tool.runner.endpoint, files, values, tool.slug);
+      setResults([{ name: output.fileName, blob: output.blob }]);
     } catch (cause) {
       setError(toErrorMessage(cause, t('tools.genericError')));
     } finally {

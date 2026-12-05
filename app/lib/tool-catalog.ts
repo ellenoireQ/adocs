@@ -27,9 +27,7 @@ export type ToolField =
   | { kind: 'password'; name: string; label: string; required: boolean; helperText?: string }
   | { kind: 'select'; name: string; label: string; defaultValue: string; options: { value: string; label: string }[] };
 
-export type ToolRunner =
-  | { type: 'client'; operation: 'merge-split' }
-  | { type: 'api'; endpoint: string; multiple: boolean; accept: string };
+export type ToolRunner = { type: 'api'; endpoint: string; multiple: boolean; accept: string };
 
 export interface ToolDefinition {
   slug: string;
@@ -50,11 +48,11 @@ export const TOOLS: ToolDefinition[] = [
     title: 'Merge or split PDF',
     description: 'Combine several PDFs into one, or split a PDF into files by page ranges.',
     icon: Combine,
-    runner: { type: 'client', operation: 'merge-split' },
+    runner: { type: 'api', endpoint: '/api/v1/tools/merge-split', multiple: true, accept: PDF_ACCEPT },
     fields: [
-      { kind: 'text', name: 'ranges', label: 'Page ranges to split (optional)', defaultValue: '', helperText: 'Leave empty to merge the files in order. Enter ranges like 1-2, 3 to split the first file; each range becomes one file.', required: false },
+      { kind: 'text', name: 'ranges', label: 'Page ranges to split (optional)', defaultValue: '', helperText: 'Leave empty to merge the files in order. Enter ranges like 1-2, 3 to split one PDF; each range becomes one file.', required: false },
     ],
-    outputNote: 'Merges all files into one PDF, or splits the first file into one PDF per range.',
+    outputNote: 'Merges all files into one PDF, or splits one PDF into a file per range (ZIP when there are several).',
   },
   {
     slug: 'page-numbers',

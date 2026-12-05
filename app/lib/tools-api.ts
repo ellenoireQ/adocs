@@ -24,7 +24,7 @@ export async function runPDFToolWithAPI(
   fallbackStem: string,
 ): Promise<ToolOutput> {
   const formData = new FormData();
-  const fileField = endpoint.endsWith('/images-to-pdf') ? 'files' : 'file';
+  const fileField = /\/(images-to-pdf|merge-split)$/.test(endpoint) ? 'files' : 'file';
   for (const file of files) formData.append(fileField, file);
   for (const [name, value] of Object.entries(fields)) formData.append(name, value);
 
