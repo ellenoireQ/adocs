@@ -16,8 +16,13 @@ from app.services.pdf_tools import (
     PDFToolError,
     add_page_numbers,
     add_watermark,
+    extract_pages,
     images_to_pdf,
     pdf_to_jpg,
+    pdf_to_png,
+    pdf_to_text,
+    reorder_pages,
+    rotate_pages,
     protect_pdf,
     unlock_pdf,
 )
@@ -388,3 +393,69 @@ async def images_to_pdf_endpoint(files: list[UploadFile] = File(...)) -> Respons
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", "images_combined.pdf")
+
+
+@app.post("/api/v1/tools/rotate")
+async def rotate_pdf_endpoint(
+    file: UploadFile = File(...),
+    angle: int = Form(90),
+    pages: str = Form("", max_length=200),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(rotate_pages, content, angle, pages)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_rotated.pdf")
+
+
+@app.post("/api/v1/tools/extract-pages")
+async def extract_pages_endpoint(
+    file: UploadFile = File(...),
+    pages: str = Form(..., max_length=200),
+    mode: Literal["extract", "delete"] = Form("extract"),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(extract_pages, content, pages, mode)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    suffix = "extracted" if mode == "extract" else "trimmed"
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_{suffix}.pdf")
+
+
+@app.post("/api/v1/tools/reorder-pages")
+async def reorder_pages_endpoint(
+    file: UploadFile = File(...),
+    order: str = Form(..., max_length=200),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(reorder_pages, content, order)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_reordered.pdf")
+
+
+@app.post("/api/v1/tools/pdf-to-png")
+async def pdf_to_png_endpoint(
+    file: UploadFile = File(...),
+    dpi: int = Form(150, ge=72, le=300),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(pdf_to_png, content, dpi)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/zip", f"{_stem(file_name)}_images.zip")
+
+
+@app.post("/api/v1/tools/pdf-to-text")
+async def pdf_to_text_endpoint(file: UploadFile = File(...)) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(pdf_to_text, content)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "text/plain; charset=utf-8", f"{_stem(file_name)}.txt")
+

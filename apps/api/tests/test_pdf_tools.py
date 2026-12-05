@@ -8,9 +8,14 @@ from app.services.pdf_tools import (
     PDFToolError,
     add_page_numbers,
     add_watermark,
+    extract_pages,
     images_to_pdf,
     pdf_to_jpg,
+    pdf_to_png,
+    pdf_to_text,
     protect_pdf,
+    reorder_pages,
+    rotate_pages,
     unlock_pdf,
 )
 
@@ -72,3 +77,55 @@ def test_images_to_pdf_one_page_per_image():
 def test_images_to_pdf_rejects_invalid_image():
     with pytest.raises(PDFToolError):
         images_to_pdf([("bad.png", b"not an image")])
+
+
+def page_texts(content: bytes) -> list[str]:
+    document = fitz.open(stream=content, filetype="pdf")
+    texts = [page.get_text().strip() for page in document]
+    document.close()
+    return texts
+
+
+def test_rotate_all_pages_adds_angle():
+    result = fitz.open(stream=rotate_pages(make_pdf(2), 90, ""), filetype="pdf")
+    assert [page.rotation for page in result] == [90, 90]
+
+
+def test_rotate_selected_pages_only():
+    result = fitz.open(stream=rotate_pages(make_pdf(3), 180, "2"), filetype="pdf")
+    assert [page.rotation for page in result] == [0, 180, 0]
+
+
+def test_rotate_rejects_invalid_angle():
+    with pytest.raises(PDFToolError):
+        rotate_pages(make_pdf(1), 45, "")
+
+
+def test_extract_keeps_listed_pages_in_order():
+    assert page_texts(extract_pages(make_pdf(4), "3,1", "extract")) == ["Page 3", "Page 1"]
+
+
+def test_delete_removes_listed_pages():
+    assert page_texts(extract_pages(make_pdf(4), "2-3", "delete")) == ["Page 1", "Page 4"]
+
+
+def test_delete_all_pages_is_rejected():
+    with pytest.raises(PDFToolError):
+        extract_pages(make_pdf(2), "1-2", "delete")
+
+
+def test_reorder_requires_every_page_once():
+    assert page_texts(reorder_pages(make_pdf(3), "3,1,2")) == ["Page 3", "Page 1", "Page 2"]
+    with pytest.raises(PDFToolError):
+        reorder_pages(make_pdf(3), "1,2")
+
+
+def test_pdf_to_png_packages_each_page():
+    with zipfile.ZipFile(io.BytesIO(pdf_to_png(make_pdf(2), 72))) as archive:
+        assert archive.namelist() == ["page-001.png", "page-002.png"]
+        assert archive.read("page-001.png").startswith(b"\x89PNG")
+
+
+def test_pdf_to_text_separates_pages():
+    text = pdf_to_text(make_pdf(2)).decode("utf-8")
+    assert "--- Page 1 ---" in text and "Page 2" in text

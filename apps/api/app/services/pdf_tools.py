@@ -1,4 +1,4 @@
-"""Deterministic PDF utilities: page numbers, watermark, protect, unlock, PDF to JPG, images to PDF."""
+"""Deterministic PDF utilities: page numbers, watermark, protect, unlock, conversions, page edits."""
 
 from __future__ import annotations
 
@@ -148,3 +148,110 @@ def images_to_pdf(images: list[tuple[str, bytes]]) -> bytes:
         return _save(output)
     finally:
         output.close()
+
+
+def parse_page_list(spec: str, page_count: int) -> list[int]:
+    """Parse a 1-based list such as "1-3, 5" into 0-based indexes, keeping the order given."""
+    indexes: list[int] = []
+    for token in spec.split(","):
+        token = token.strip()
+        if not token:
+            continue
+        start_text, _, end_text = token.partition("-")
+        try:
+            start = int(start_text)
+            end = int(end_text) if end_text else start
+        except ValueError as exc:
+            raise PDFToolError(f"'{token}' is not a valid page or range.") from exc
+        if start > end or start < 1 or end > page_count:
+            raise PDFToolError(f"Pages must be between 1 and {page_count}.")
+        indexes.extend(range(start - 1, end))
+    if not indexes:
+        raise PDFToolError("Enter at least one page number.")
+    return indexes
+
+
+def rotate_pages(content: bytes, angle: int, pages: str) -> bytes:
+    if angle not in (90, 180, 270):
+        raise PDFToolError("Rotation must be 90, 180, or 270 degrees.")
+    document = _open(content)
+    try:
+        if document.is_encrypted:
+            raise PDFToolError("Unlock the PDF before rotating it.")
+        targets = (
+            parse_page_list(pages, document.page_count)
+            if pages.strip()
+            else range(document.page_count)
+        )
+        for index in set(targets):
+            page = document[index]
+            page.set_rotation((page.rotation + angle) % 360)
+        return _save(document)
+    finally:
+        document.close()
+
+
+def extract_pages(content: bytes, pages: str, mode: str) -> bytes:
+    document = _open(content)
+    try:
+        if document.is_encrypted:
+            raise PDFToolError("Unlock the PDF before editing its pages.")
+        selected = parse_page_list(pages, document.page_count)
+        if mode == "extract":
+            keep = selected
+        else:
+            removed = set(selected)
+            keep = [index for index in range(document.page_count) if index not in removed]
+            if not keep:
+                raise PDFToolError("You cannot delete every page.")
+        document.select(keep)
+        return _save(document)
+    finally:
+        document.close()
+
+
+def reorder_pages(content: bytes, order: str) -> bytes:
+    document = _open(content)
+    try:
+        if document.is_encrypted:
+            raise PDFToolError("Unlock the PDF before reordering its pages.")
+        new_order = parse_page_list(order, document.page_count)
+        if sorted(new_order) != list(range(document.page_count)):
+            raise PDFToolError("The order must list every page exactly once.")
+        document.select(new_order)
+        return _save(document)
+    finally:
+        document.close()
+
+
+def pdf_to_png(content: bytes, dpi: int) -> bytes:
+    if not 72 <= dpi <= MAX_PAGE_OUTPUT_DPI:
+        raise PDFToolError(f"DPI must be between 72 and {MAX_PAGE_OUTPUT_DPI}.")
+    document = _open(content)
+    try:
+        if document.is_encrypted:
+            raise PDFToolError("Unlock the PDF before converting it to images.")
+        if document.page_count == 0:
+            raise PDFToolError("The PDF has no pages.")
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            for index, page in enumerate(document, start=1):
+                pixmap = page.get_pixmap(dpi=dpi, alpha=False)
+                archive.writestr(f"page-{index:03d}.png", pixmap.tobytes("png"))
+        return buffer.getvalue()
+    finally:
+        document.close()
+
+
+def pdf_to_text(content: bytes) -> bytes:
+    document = _open(content)
+    try:
+        if document.is_encrypted:
+            raise PDFToolError("Unlock the PDF before extracting its text.")
+        parts = [
+            f"--- Page {index} ---\n{page.get_text().strip()}"
+            for index, page in enumerate(document, start=1)
+        ]
+        return "\n\n".join(parts).encode("utf-8")
+    finally:
+        document.close()
