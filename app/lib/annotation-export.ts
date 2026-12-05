@@ -14,6 +14,7 @@ import {
   Rect,
   Point,
 } from '../types/annotation.types';
+import { getBrushRender } from './brush';
 
 export function colorOf(name: AnnotationColor) {
   const hex = ANNOTATION_COLORS[name].slice(1);
@@ -106,17 +107,29 @@ export function drawAnnotationsOnPage(
           });
         }
         break;
-      case 'freehand':
-        for (let i = 1; i < ann.points.length; i++) {
-          page.drawLine({
-            start: toPdfPoint(ann.points[i - 1], pageHeight),
-            end: toPdfPoint(ann.points[i], pageHeight),
-            thickness: ann.lineWidth,
-            color,
-            lineCap: LineCapStyle.Round,
+      case 'freehand': {
+        if (ann.points.length < 2) break;
+        const brush = getBrushRender(ann.brush ?? 'pen', ann.lineWidth);
+        // One SVG path per pass: a single path avoids darker joints at partial opacity.
+        for (const pass of brush.passes) {
+          const d = ann.points
+            .map((p, i) => {
+              const q = toPdfPoint(p, pageHeight);
+              // SVG y grows downward from the origin, so negate the PDF y.
+              return `${i === 0 ? 'M' : 'L'} ${q.x + pass.dx} ${-(q.y + pass.dy)}`;
+            })
+            .join(' ');
+          page.drawSvgPath(d, {
+            x: 0,
+            y: 0,
+            borderColor: color,
+            borderWidth: brush.width,
+            borderOpacity: brush.opacity,
+            borderLineCap: LineCapStyle.Round,
           });
         }
         break;
+      }
       case 'rectangle': {
         const r = toPdfRect(ann.rect, pageHeight);
         page.drawRectangle({

@@ -26,6 +26,8 @@ import {
   LucideIcon,
   MoreHorizontal,
   MousePointer2,
+  Paintbrush,
+  Pen,
   PenLine,
   Pencil,
   RotateCcw,
@@ -48,7 +50,8 @@ import { usePDFEditor } from '../../context/PDFEditorContext';
 import { dataUrlToBytes } from '../../lib/annotation-export';
 import { usePDF } from '../../context/PDFContext';
 import { useLivePageState } from '../../hooks/useLivePageState';
-import { AnnotationType, AnnotationColor, ANNOTATION_COLORS } from '../../types/annotation.types';
+import { AnnotationType, AnnotationColor, ANNOTATION_COLORS, BrushStyle } from '../../types/annotation.types';
+import { BRUSH_LABELS } from '../../lib/brush';
 import { PDFViewMode } from '../../hooks/usePDFViewMode';
 import { createPDFBlob } from '../../lib/pdf-tools';
 import KeyboardShortcutsDialog from './KeyboardShortcutsDialog';
@@ -88,6 +91,12 @@ const MARKUP_TOOLS: { value: AnnotationType; label: string; Icon: LucideIcon }[]
   { value: 'highlight', label: 'Highlight', Icon: Highlighter },
   { value: 'underline', label: 'Underline', Icon: Underline },
   { value: 'strikethrough', label: 'Strikethrough', Icon: Strikethrough },
+];
+
+const BRUSH_OPTIONS: { value: BrushStyle; Icon: LucideIcon }[] = [
+  { value: 'pencil', Icon: Pencil },
+  { value: 'pen', Icon: Pen },
+  { value: 'crayon', Icon: Paintbrush },
 ];
 
 const SHAPE_TOOLS: { value: AnnotationType; label: string; Icon: LucideIcon }[] = [
@@ -140,6 +149,7 @@ export default function UnifiedToolbar({
     currentTool,
     setAnnotationType,
     setAnnotationColor,
+    setFreehandBrush,
     selectedAnnotationId,
     deleteAnnotation: deleteAnnot,
     exportAnnotations,
@@ -362,6 +372,25 @@ export default function UnifiedToolbar({
           </Tooltip>
         ))}
       </ToggleButtonGroup>
+
+      {activeTool === 'freehand' && (
+        <ToggleButtonGroup
+          value={currentTool.brush}
+          exclusive
+          onChange={(_e, value: BrushStyle | null) => value && setFreehandBrush(value)}
+          size="small"
+          aria-label="Brush style"
+          sx={{ display: 'flex', gap: 0.25 }}
+        >
+          {BRUSH_OPTIONS.map(({ value, Icon }) => (
+            <Tooltip key={value} title={BRUSH_LABELS[value]} enterDelay={300}>
+              <ToggleButton value={value} aria-label={BRUSH_LABELS[value]}>
+                <Icon size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+              </ToggleButton>
+            </Tooltip>
+          ))}
+        </ToggleButtonGroup>
+      )}
 
       <Divider orientation="vertical" flexItem sx={dividerSx} />
 

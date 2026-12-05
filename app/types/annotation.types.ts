@@ -23,6 +23,11 @@ export type AnnotationColor =
   | 'black'
   | 'white';
 
+/**
+ * Brush used by the freehand tool
+ */
+export type BrushStyle = 'pencil' | 'pen' | 'crayon';
+
 export interface Point {
   x: number;
   y: number;
@@ -63,6 +68,7 @@ export interface FreehandAnnotation extends BaseAnnotation {
   type: 'freehand';
   points: Point[];
   lineWidth: number;
+  brush?: BrushStyle; // missing on older annotations: treated as pen
 }
 
 /**
@@ -115,6 +121,7 @@ export interface AnnotationTool {
   color: AnnotationColor;
   lineWidth: number;
   fontSize: number;
+  brush: BrushStyle;
 }
 
 /**

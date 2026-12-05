@@ -6,6 +6,7 @@ import {
   AnnotationType,
   AnnotationColor,
   AnnotationTool,
+  BrushStyle,
   DEFAULT_ANNOTATION_SETTINGS,
 } from '../types/annotation.types';
 
@@ -27,6 +28,7 @@ interface AnnotationContextType {
   
   // Tool actions
   setAnnotationType: (type: AnnotationType | null) => void;
+  setFreehandBrush: (brush: BrushStyle) => void;
   setAnnotationColor: (color: AnnotationColor) => void;
   setLineWidth: (width: number) => void;
   setFontSize: (size: number) => void;
@@ -107,11 +109,16 @@ export function AnnotationProvider({ children }: { children: React.ReactNode }) 
     color: DEFAULT_ANNOTATION_SETTINGS.color,
     lineWidth: DEFAULT_ANNOTATION_SETTINGS.lineWidth,
     fontSize: DEFAULT_ANNOTATION_SETTINGS.fontSize,
+    brush: 'pen',
   });
 
   // Tool actions
   const setAnnotationType = useCallback((type: AnnotationType | null) => {
     setCurrentTool((prev) => ({ ...prev, type }));
+  }, []);
+
+  const setFreehandBrush = useCallback((brush: BrushStyle) => {
+    setCurrentTool((prev) => ({ ...prev, type: 'freehand', brush }));
   }, []);
 
   const setAnnotationColor = useCallback((color: AnnotationColor) => {
@@ -195,6 +202,7 @@ export function AnnotationProvider({ children }: { children: React.ReactNode }) 
       currentTool,
       selectedAnnotationId,
       setAnnotationType,
+      setFreehandBrush,
       setAnnotationColor,
       setLineWidth,
       setFontSize,
@@ -217,6 +225,7 @@ export function AnnotationProvider({ children }: { children: React.ReactNode }) 
       currentTool,
       selectedAnnotationId,
       setAnnotationType,
+      setFreehandBrush,
       setAnnotationColor,
       setLineWidth,
       setFontSize,

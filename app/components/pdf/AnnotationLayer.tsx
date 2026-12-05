@@ -11,9 +11,11 @@ import {
   TextField,
 } from '@mui/material';
 import { useAnnotations } from '../../context/AnnotationContext';
+import { getBrushRender } from '../../lib/brush';
 import { usePDFEditor } from '../../context/PDFEditorContext';
 import {
   Annotation,
+  BrushStyle,
   Point,
   Rect,
   TextMarkupAnnotation,
@@ -121,12 +123,7 @@ export default function AnnotationLayer({
       ctx.lineJoin = 'round';
 
       if (currentTool.type === 'freehand' && currentPoints.length > 1) {
-        ctx.beginPath();
-        ctx.moveTo(currentPoints[0].x * scale, currentPoints[0].y * scale);
-        currentPoints.forEach((point) => {
-          ctx.lineTo(point.x * scale, point.y * scale);
-        });
-        ctx.stroke();
+        strokeFreehand(ctx, currentPoints, scale, currentTool.lineWidth, currentTool.brush, ANNOTATION_COLORS[currentTool.color]);
       } else if (startPoint && currentPoints.length > 0) {
         const endPoint = currentPoints[currentPoints.length - 1];
         drawPreview(ctx, currentTool.type, startPoint, endPoint, scale, currentTool);
@@ -231,6 +228,7 @@ export default function AnnotationLayer({
             type: 'freehand',
             points: currentPoints,
             lineWidth: currentTool.lineWidth,
+            brush: currentTool.brush,
           } as FreehandAnnotation;
         }
         break;
@@ -523,13 +521,41 @@ function drawFreehand(
   scale: number
 ) {
   if (annotation.points.length < 2) return;
+  strokeFreehand(
+    ctx,
+    annotation.points,
+    scale,
+    annotation.lineWidth,
+    annotation.brush ?? 'pen',
+    ANNOTATION_COLORS[annotation.color]
+  );
+}
 
-  ctx.beginPath();
-  ctx.moveTo(annotation.points[0].x * scale, annotation.points[0].y * scale);
-  annotation.points.forEach((point) => {
-    ctx.lineTo(point.x * scale, point.y * scale);
-  });
-  ctx.stroke();
+/** Strokes a freehand path using the brush style; shared with the live preview. */
+function strokeFreehand(
+  ctx: CanvasRenderingContext2D,
+  points: Point[],
+  scale: number,
+  lineWidth: number,
+  brush: BrushStyle,
+  color: string
+) {
+  const style = getBrushRender(brush, lineWidth);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = style.width * scale;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = style.opacity;
+  for (const pass of style.passes) {
+    ctx.beginPath();
+    ctx.moveTo((points[0].x + pass.dx) * scale, (points[0].y + pass.dy) * scale);
+    points.forEach((point) => {
+      ctx.lineTo((point.x + pass.dx) * scale, (point.y + pass.dy) * scale);
+    });
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawRectangle(
