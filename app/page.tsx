@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 
 import {
@@ -10,9 +12,12 @@ import {
 } from '@mui/material';
 import ThemeModeButton from './components/ThemeModeButton';
 import RouteButton from './components/RouteButton';
+import { useI18n } from './lib/i18n/I18nProvider';
+import type { TranslationKey } from './lib/i18n/messages';
 import { Newspaper as ArticleOutlined, PenLine as BorderColorOutlined, FileText as DescriptionOutlined, ScanSearch as ManageSearchOutlined, Search as SearchOutlined } from 'lucide-react';
 
 export default function Home() {
+  const { t } = useI18n();
   return (
     <Box
       sx={{
@@ -34,13 +39,13 @@ export default function Home() {
             >
               <DescriptionOutlined size={24} aria-hidden="true" strokeWidth={1.75}/>
               <Typography variant="h6" color="text.primary">
-                PaperMind
+                {t('app.name')}
               </Typography>
             </Link>
             <Box sx={{ flexGrow: 1 }} />
             <ThemeModeButton />
             <RouteButton href="/workspace">
-              Start
+              {t('home.start')}
             </RouteButton>
           </Stack>
         </Container>
@@ -69,7 +74,7 @@ export default function Home() {
             <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
               <Box sx={{ width: 24, height: 1, bgcolor: 'text.primary' }} />
               <Typography variant="body2" color="text.secondary">
-                PDF workspace
+                {t('home.eyebrow')}
               </Typography>
             </Stack>
 
@@ -83,7 +88,7 @@ export default function Home() {
                 letterSpacing: '-0.055em',
               }}
             >
-              Read, inspect, and edit PDFs in one workspace.
+              {t('home.heroTitle')}
             </Typography>
 
             <Typography
@@ -95,7 +100,7 @@ export default function Home() {
                 lineHeight: 1.65,
               }}
             >
-              Open a document to review its pages, add annotations, inspect details, or prepare a Word export.
+              {t('home.heroBody')}
             </Typography>
 
             <Stack
@@ -105,9 +110,9 @@ export default function Home() {
               sx={{ pt: 1, flexWrap: 'wrap' }}
             >
               {[
-                { label: 'Read', icon: <ArticleOutlined size={18}  strokeWidth={1.75}/> },
-                { label: 'Annotate', icon: <BorderColorOutlined size={18}  strokeWidth={1.75}/> },
-                { label: 'Inspect', icon: <ManageSearchOutlined size={18}  strokeWidth={1.75}/> },
+                { label: t('home.featureRead'), icon: <ArticleOutlined size={18}  strokeWidth={1.75}/> },
+                { label: t('home.featureAnnotate'), icon: <BorderColorOutlined size={18}  strokeWidth={1.75}/> },
+                { label: t('home.featureInspect'), icon: <ManageSearchOutlined size={18}  strokeWidth={1.75}/> },
               ].map(({ label, icon }) => (
                 <Stack key={label} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                   <Box sx={{ display: 'flex', color: 'text.secondary' }}>{icon}</Box>
@@ -120,7 +125,7 @@ export default function Home() {
 
             <Box sx={{ mt: 1, alignSelf: 'flex-start' }}>
               <RouteButton href="/workspace" size="large">
-                Start with a PDF
+                {t('home.cta')}
               </RouteButton>
             </Box>
           </Stack>
@@ -128,7 +133,7 @@ export default function Home() {
           <Paper
             component="div"
             role="img"
-            aria-label="PaperMind workspace with page navigation, a PDF document, and inspection tools"
+            aria-label={t('home.mockupLabel')}
             variant="outlined"
             sx={{
               minWidth: 0,
@@ -146,7 +151,7 @@ export default function Home() {
             >
               <DescriptionOutlined size={18} aria-hidden="true" strokeWidth={1.75}/>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                PaperMind
+                {t('app.name')}
               </Typography>
               <Box sx={{ flexGrow: 1 }} />
               <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'text.disabled' }} />
@@ -242,13 +247,13 @@ export default function Home() {
                 }}
               >
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Inspector
+                  {t('home.inspector')}
                 </Typography>
-                {['Metadata', 'Dimensions', 'Fonts'].map((item) => (
+                {['home.inspectorMetadata', 'home.inspectorDimensions', 'home.inspectorFonts'].map((item) => (
                   <Stack key={item} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                     <Box sx={{ width: 18, height: 18, border: 1, borderColor: 'divider', borderRadius: 0.5 }} />
                     <Typography variant="caption" color="text.secondary">
-                      {item}
+                      {t(item as TranslationKey)}
                     </Typography>
                   </Stack>
                 ))}

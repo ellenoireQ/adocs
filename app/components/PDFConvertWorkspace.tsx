@@ -12,11 +12,13 @@ import {
 } from '@mui/material';
 
 import { usePDF } from '../context/PDFContext';
+import { useI18n } from '../lib/i18n/I18nProvider';
 import PDFToWordButton from './pdf/PDFToWordButton';
 import PDFUploader from './pdf/PDFUploader';
 import { FileText as DescriptionOutlined } from 'lucide-react';
 
 export default function PDFConvertWorkspace() {
+  const { t } = useI18n();
   const { document, isLoading, loadDocument, closeDocument } = usePDF();
   const [loadError, setLoadError] = useState('');
   const [conversionComplete, setConversionComplete] = useState(false);
@@ -27,7 +29,7 @@ export default function PDFConvertWorkspace() {
     try {
       await loadDocument(file);
     } catch (cause) {
-      setLoadError(cause instanceof Error ? cause.message : 'Failed to load PDF document');
+      setLoadError(cause instanceof Error ? cause.message : t('convert.loadFailed'));
     }
   };
 
@@ -37,9 +39,9 @@ export default function PDFConvertWorkspace() {
         <PDFUploader
           onFileSelect={handleFileSelect}
           isLoading={isLoading}
-          title="Convert a PDF to Word"
-          description="Choose a PDF to create an editable Word document."
-          helperText="PDF files · Up to 25 MB"
+          title={t('convert.uploadTitle')}
+          description={t('convert.uploadDescription')}
+          helperText={t('convert.uploadHelper')}
           showFeatures={false}
         />
         <Snackbar
@@ -94,7 +96,7 @@ export default function PDFConvertWorkspace() {
           </Box>
           <Box>
             <Typography component="h1" variant="h4" sx={{ mb: 1 }}>
-              Convert PDF to Word
+              {t('convert.title')}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {document.fileName}
@@ -102,12 +104,11 @@ export default function PDFConvertWorkspace() {
           </Box>
 
           <Alert severity="info">
-            Pages without selectable text are OCR-converted into editable text. Check for recognition errors;
-            complex layouts may need manual adjustments.
+            {t('convert.ocrNote')}
           </Alert>
 
           {conversionComplete && (
-            <Alert severity="success">The Word document has been downloaded.</Alert>
+            <Alert severity="success">{t('convert.downloaded')}</Alert>
           )}
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
@@ -119,7 +120,7 @@ export default function PDFConvertWorkspace() {
                 setConversionComplete(false);
               }}
             >
-              Choose another PDF
+              {t('convert.chooseAnother')}
             </Button>
           </Stack>
         </Stack>
