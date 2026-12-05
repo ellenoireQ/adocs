@@ -74,11 +74,17 @@ function ToolWorkspaceContent({
   const [error, setError] = useState('');
   const [results, setResults] = useState<ToolResult[]>([]);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
 
   // Bring the download card into view; inside a dialog the card sits below the fold.
   useEffect(() => {
     if (results.length > 0) resultsRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [results]);
+
+  // Adding files pushes the Run button down; keep it reachable on short screens.
+  useEffect(() => {
+    if (files.length > 0) submitRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [files.length]);
 
   const handleFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? []);
@@ -272,6 +278,7 @@ function ToolWorkspaceContent({
             {error && <Alert severity="error">{error}</Alert>}
 
             <Button
+              ref={submitRef}
               type="submit"
               variant="contained"
               disabled={isRunning}
