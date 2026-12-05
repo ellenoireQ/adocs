@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useMemo, createContext, useContext, ReactNode } from 'react';
+import { useState, useMemo, useEffect, createContext, useContext, ReactNode } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
-import CssBaseline from '@mui/material/CssBaseline';
 import { lightTheme, darkTheme } from './theme';
 
 type ThemeMode = 'light' | 'dark';
@@ -30,6 +29,10 @@ export default function ThemeRegistry({ children }: ThemeRegistryProps) {
     setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
   };
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = mode;
+  }, [mode]);
+
   const theme = useMemo(() => (mode === 'light' ? lightTheme : darkTheme), [mode]);
   
   const contextValue = useMemo(() => ({ mode, toggleTheme }), [mode]);
@@ -37,7 +40,6 @@ export default function ThemeRegistry({ children }: ThemeRegistryProps) {
   return (
     <ThemeContext.Provider value={contextValue}>
       <ThemeProvider theme={theme}>
-        <CssBaseline />
         {children}
       </ThemeProvider>
     </ThemeContext.Provider>

@@ -6,6 +6,33 @@ body {
   font-family: var(--font-plus-jakarta-sans), sans-serif;
 }
 
+/* Page baseline (formerly MUI CssBaseline). MUI global styles stall hydration
+   with cacheComponents in Next 16.5, so the baseline lives here instead. */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  background-color: #f4f4f4;
+  color: #171717;
+}
+
+html[data-theme="dark"] body {
+  background-color: #111111;
+  color: #f5f5f5;
+}
+
+b,
+strong {
+  font-weight: 700;
+}
+
 .textLayer {
   color-scheme: only light;
   position: absolute;
