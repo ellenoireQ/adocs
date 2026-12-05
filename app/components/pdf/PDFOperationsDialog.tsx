@@ -243,7 +243,7 @@ export default function PDFOperationsDialog({
       >
         <Box sx={{ flex: 1, minWidth: 0 }}>
           PDF operations
-          <Typography variant="caption" color="text.secondary" display="block" noWrap>
+          <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
             {document?.fileName}
           </Typography>
         </Box>

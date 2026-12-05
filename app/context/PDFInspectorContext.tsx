@@ -389,7 +389,7 @@ export function PDFInspectorProvider({ children }: { children: React.ReactNode }
         const pageText = textContent.items.map((item: any) => item.str).join(' ');
         
         totalCharacters += pageText.length;
-        totalWords += pageText.split(/\s+/).filter(w => w.length > 0).length;
+        totalWords += pageText.split(/\s+/).filter((w: string) => w.length > 0).length;
         totalLines += textContent.items.length;
       }
       
