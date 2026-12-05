@@ -490,10 +490,9 @@ conventional algorithms.
 
 ## 11. License
 
-To be determined.
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](./LICENSE).
 
-Third-party dependencies must be reviewed for license compatibility
-before commercial distribution.
+PyMuPDF (used in `apps/api`) is also AGPL-3.0, so AGPL-3.0 keeps the project consistent with it. Other dependencies (pdfjs-dist, pdf-lib, MUI) are permissive and compatible. Review license compatibility before commercial distribution.
 
 ------------------------------------------------------------------------
 
