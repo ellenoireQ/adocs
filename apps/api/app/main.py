@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.schemas import PDFInspectionResponse
 from app.services.pdf_compression import compress_pdf
+from app.services.pdf_image_move import list_page_images, move_page_image
 from app.services.pdf_text_edit import TextEditError, replace_text_span
 from app.services.pdf_to_word import (
     NoExtractableContentError,
@@ -222,4 +223,50 @@ async def edit_uploaded_pdf_text(
             "Content-Disposition": f'attachment; filename="{safe_stem}_edited.pdf"',
             "X-Text-Fits": "true" if fits else "false",
         },
+    )
+
+
+@app.post("/api/v1/pdf/images")
+async def list_uploaded_pdf_images(
+    file: UploadFile = File(...),
+    page_number: int = Form(...),
+) -> dict:
+    _, content = await _read_pdf_upload(file)
+
+    try:
+        images = await run_in_threadpool(list_page_images, content, page_number, MAX_PDF_PAGES)
+    except (EncryptedPDFError, InvalidPDFError, TextEditError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except PDFPageLimitError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    return {"images": images}
+
+
+@app.post("/api/v1/pdf/move-image")
+async def move_uploaded_pdf_image(
+    file: UploadFile = File(...),
+    page_number: int = Form(...),
+    image_index: int = Form(...),
+    dx: float = Form(...),
+    dy: float = Form(...),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+
+    try:
+        moved_content = await run_in_threadpool(
+            move_page_image, content, page_number, image_index, dx, dy, MAX_PDF_PAGES
+        )
+    except (EncryptedPDFError, InvalidPDFError, TextEditError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except PDFPageLimitError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+
+    safe_stem = (
+        re.sub(r"[^A-Za-z0-9._-]+", "_", PurePosixPath(file_name).stem).strip("._-")
+        or "document"
+    )
+    return Response(
+        content=moved_content,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{safe_stem}_moved.pdf"'},
     )
