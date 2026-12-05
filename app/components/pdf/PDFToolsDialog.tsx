@@ -20,7 +20,10 @@ export default function PDFToolsDialog({ slug, onClose, file }: PDFToolsDialogPr
     <Dialog open={Boolean(selected)} onClose={onClose} maxWidth="md" fullWidth>
       {selected && (
         <>
-          <DialogTitle>{selected.title}</DialogTitle>
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <selected.icon size={24} strokeWidth={1.75} aria-hidden="true" />
+            {selected.title}
+          </DialogTitle>
           <DialogContent>
             <ToolWorkspace key={selected.slug} slug={selected.slug} embedded initialFile={file} />
           </DialogContent>

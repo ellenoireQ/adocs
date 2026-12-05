@@ -231,12 +231,14 @@ function ToolWorkspaceContent({
           </Button>
         )}
 
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Icon size={28} strokeWidth={ICON_STROKE} aria-hidden="true" />
-          <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>
-            {tool.title}
-          </Typography>
-        </Stack>
+        {!embedded && (
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Icon size={28} strokeWidth={ICON_STROKE} aria-hidden="true" />
+            <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>
+              {tool.title}
+            </Typography>
+          </Stack>
+        )}
         <Typography color="text.secondary">{tool.description}</Typography>
 
         <Paper variant="outlined" component="form" onSubmit={handleSubmit} sx={{ p: 3, borderRadius: 1.5 }}>
@@ -284,7 +286,7 @@ function ToolWorkspaceContent({
               disabled={isRunning}
               startIcon={<Play size={ICON_SIZE} strokeWidth={ICON_STROKE} />}
             >
-              {isRunning ? t('tools.processing') : tool.title}
+              {isRunning ? t('tools.processing') : t('tools.run')}
             </Button>
             <Typography variant="caption" color="text.secondary">
               {tool.outputNote}
