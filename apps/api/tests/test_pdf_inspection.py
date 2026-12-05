@@ -20,7 +20,7 @@ def make_pdf(page_count: int = 1) -> bytes:
     return content
 
 
-def test_inspect_pdf_returns_metadata_dimensions_and_text_stats() -> None:
+def test_inspect_pdf_returns_file_info_and_metadata_only() -> None:
     result = inspect_pdf(make_pdf(), "sample.pdf", max_pages=10)
 
     assert result.file_name == "sample.pdf"
@@ -28,9 +28,8 @@ def test_inspect_pdf_returns_metadata_dimensions_and_text_stats() -> None:
     assert result.pdf_version is not None
     assert result.metadata.title == "Sample PDF"
     assert result.metadata.author == "PaperMind"
-    assert result.pages[0].orientation == "portrait"
-    assert result.pages[0].width == pytest.approx(612)
-    assert result.statistics.total_words == 4
+    assert not hasattr(result, "pages")
+    assert not hasattr(result, "statistics")
 
 
 def test_inspect_pdf_rejects_invalid_content() -> None:
