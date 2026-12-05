@@ -208,7 +208,10 @@ function ToolWorkspaceContent({
   const Icon = tool.icon;
 
   return (
-    <Container maxWidth={embedded ? false : 'sm'} sx={{ py: embedded ? 0 : 6 }}>
+    <Container
+      maxWidth={embedded ? false : 'sm'}
+      sx={{ py: embedded ? 0 : 6, ...(embedded ? {} : { flexGrow: 1, minHeight: 0, overflowY: 'scroll' }) }}
+    >
       <Stack spacing={3}>
         {!embedded && (
           <Button component={Link} href="/workspace" startIcon={<ArrowLeft size={ICON_SIZE} strokeWidth={ICON_STROKE} />} sx={{ alignSelf: 'flex-start' }}>
