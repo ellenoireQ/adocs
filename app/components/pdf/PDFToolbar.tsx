@@ -10,13 +10,13 @@ import {
   Stack,
 } from '@mui/material';
 import {
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  PanelLeft,
   ZoomIn,
   ZoomOut,
-  NavigateBefore,
-  NavigateNext,
-  ViewSidebar,
-} from '@mui/icons-material';
-import { FileText } from 'lucide-react';
+} from 'lucide-react';
 import { useState } from 'react';
 import { useLivePageState } from '../../hooks/useLivePageState';
 
@@ -131,34 +131,21 @@ export default function PDFToolbar({
                 color={sidebarOpen ? 'primary' : 'default'}
                 aria-label="Toggle thumbnails"
               >
-                <ViewSidebar />
+                <PanelLeft size={18} strokeWidth={1.75} />
               </IconButton>
             </Tooltip>
           )}
           {fileName && (
             <Stack direction="row" spacing={1} sx={{ minWidth: 0, alignItems: 'center' }}>
-              <Box
-                sx={{
-                  width: 30,
-                  height: 30,
-                  display: 'grid',
-                  placeItems: 'center',
-                  flexShrink: 0,
-                  border: 1,
-                  borderColor: 'primary.light',
-                  borderRadius: 1,
-                  color: 'primary.main',
-                  bgcolor: 'action.selected',
-                }}
-              >
-                <FileText size={17} strokeWidth={1.8} aria-hidden="true" />
+              <Box sx={{ display: 'flex', flexShrink: 0, color: 'text.secondary' }}>
+                <FileText size={18} strokeWidth={1.75} aria-hidden="true" />
               </Box>
               <Box sx={{ minWidth: 0 }}>
                 <Typography
                   variant="body2"
                   noWrap
                   title={fileName}
-                  sx={{ minWidth: 0, fontWeight: 600, lineHeight: 1.3 }}
+                  sx={{ fontWeight: 600, lineHeight: 1.25 }}
                 >
                   {fileName}
                 </Typography>
@@ -189,7 +176,7 @@ export default function PDFToolbar({
                   size="small"
                   aria-label="Previous page"
                 >
-                  <NavigateBefore />
+                  <ChevronLeft size={18} strokeWidth={1.75} />
                 </IconButton>
               </span>
             </Tooltip>
@@ -226,7 +213,7 @@ export default function PDFToolbar({
                   size="small"
                   aria-label="Next page"
                 >
-                  <NavigateNext />
+                  <ChevronRight size={18} strokeWidth={1.75} />
                 </IconButton>
               </span>
             </Tooltip>
@@ -235,7 +222,7 @@ export default function PDFToolbar({
           <Box sx={controlGroupSx}>
             <Tooltip title="Zoom out">
               <IconButton onClick={onZoomOut} size="small" aria-label="Zoom out">
-                <ZoomOut />
+                <ZoomOut size={18} strokeWidth={1.75} />
               </IconButton>
             </Tooltip>
             <Typography
@@ -246,7 +233,7 @@ export default function PDFToolbar({
             </Typography>
             <Tooltip title="Zoom in">
               <IconButton onClick={onZoomIn} size="small" aria-label="Zoom in">
-                <ZoomIn />
+                <ZoomIn size={18} strokeWidth={1.75} />
               </IconButton>
             </Tooltip>
           </Box>

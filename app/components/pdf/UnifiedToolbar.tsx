@@ -1,48 +1,45 @@
 'use client';
 
 import {
+  Badge,
   Box,
-  ToggleButtonGroup,
-  ToggleButton,
   Divider,
+  IconButton,
+  MenuItem,
   Select,
   SelectChangeEvent,
-  MenuItem,
   Tooltip,
-  IconButton,
-  Badge,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import {
-  // Annotation tools
-  Highlight,
-  FormatUnderlined,
-  FormatStrikethrough,
-  Draw,
-  RectangleOutlined,
-  CircleOutlined,
-  ArrowForward,
-  TextFields,
-  PanTool,
-  // Editor tools
-  Delete,
-  RotateLeft,
-  RotateRight,
-  Image as ImageIcon,
-  Draw as SignatureIcon,
-  SaveAlt,
-  Undo,
-  RotateRight as RotateViewIcon,
-  ViewAgenda,
-  ViewDay,
-  ViewModule,
+  ArrowRight,
+  CircleHelp,
+  Circle,
+  Download,
+  FileDown,
+  Highlighter,
+  ImagePlus,
+  Info,
+  LayoutGrid,
+  LucideIcon,
+  MoreHorizontal,
+  MousePointer2,
+  PenLine,
+  Pencil,
+  RotateCcw,
+  RotateCw,
+  RotateCwSquare,
+  Rows3,
   Search,
-  Help,
-  Close,
-  FileDownloadOutlined,
-  MoreHoriz,
-  // Inspector
-  Info as InfoIcon,
-} from '@mui/icons-material';
+  Square,
+  Strikethrough,
+  Trash2,
+  Type,
+  Underline,
+  Undo2,
+  X,
+} from 'lucide-react';
 import { useState, useRef } from 'react';
 import { useAnnotations } from '../../context/AnnotationContext';
 import { usePDFEditor } from '../../context/PDFEditorContext';
@@ -57,34 +54,66 @@ import PageManagerDialog from './PageManagerDialog';
 import PDFToWordButton from './PDFToWordButton';
 import PDFOperationsDialog from './PDFOperationsDialog';
 
-const toolGroupSx = {
-  p: 0.25,
-  border: 1,
-  borderColor: 'divider',
-  borderRadius: 1.5,
-  bgcolor: 'background.paper',
-  '& .MuiToggleButton-root': {
-    px: 0.75,
-    py: 0.75,
-    minWidth: 36,
-    minHeight: 36,
+const ICON_SIZE = 18;
+const ICON_STROKE = 1.75;
+
+const groupSx = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 0.25,
+  '& .MuiToggleButton-root, & .MuiIconButton-root': {
+    width: 34,
+    height: 34,
     border: 0,
     borderRadius: 1,
     color: 'text.secondary',
-    '&.Mui-selected': {
-      color: 'primary.main',
-      bgcolor: 'action.selected',
-    },
-    '&:hover': {
-      bgcolor: 'action.hover',
-    },
+  },
+  '& .MuiToggleButton-root.Mui-selected': {
+    color: 'primary.main',
+    bgcolor: 'action.selected',
+  },
+  '& .MuiToggleButton-root.Mui-selected:hover': {
+    bgcolor: 'action.selected',
   },
 };
 
+const dividerSx = { height: 22, alignSelf: 'center', mx: 0.75 };
+
 type ToolbarAnnotationType = AnnotationType | 'select';
+
+const MARKUP_TOOLS: { value: AnnotationType; label: string; Icon: LucideIcon }[] = [
+  { value: 'highlight', label: 'Highlight', Icon: Highlighter },
+  { value: 'underline', label: 'Underline', Icon: Underline },
+  { value: 'strikethrough', label: 'Strikethrough', Icon: Strikethrough },
+];
+
+const SHAPE_TOOLS: { value: AnnotationType; label: string; Icon: LucideIcon }[] = [
+  { value: 'freehand', label: 'Freehand draw', Icon: Pencil },
+  { value: 'rectangle', label: 'Rectangle', Icon: Square },
+  { value: 'circle', label: 'Circle', Icon: Circle },
+  { value: 'arrow', label: 'Arrow', Icon: ArrowRight },
+  { value: 'text', label: 'Text note', Icon: Type },
+];
 
 function isAnnotationColor(value: string): value is AnnotationColor {
   return Object.keys(ANNOTATION_COLORS).includes(value);
+}
+
+function ColorDot({ color }: { color: string }) {
+  return (
+    <Box
+      component="span"
+      sx={{
+        width: 14,
+        height: 14,
+        borderRadius: '50%',
+        bgcolor: color,
+        border: '1px solid',
+        borderColor: 'divider',
+        flexShrink: 0,
+      }}
+    />
+  );
 }
 
 interface UnifiedToolbarProps {
@@ -104,7 +133,6 @@ export default function UnifiedToolbar({
   onRotateView,
   onCloseDocument,
 }: UnifiedToolbarProps) {
-  // Annotation context
   const {
     currentTool,
     setAnnotationType,
@@ -115,7 +143,6 @@ export default function UnifiedToolbar({
     annotations,
   } = useAnnotations();
 
-  // Editor context
   const { currentPage, document: pdfDocument } = usePDF();
   const {
     editState,
@@ -123,7 +150,6 @@ export default function UnifiedToolbar({
     deletePage,
     undoDeletePage,
     rotatePage,
-    insertImage,
     exportPDF,
     setPendingPlacement,
   } = usePDFEditor();
@@ -138,8 +164,8 @@ export default function UnifiedToolbar({
 
   const isPageDeleted = editState.deletedPages.has(currentPage);
   const pageRotation = editState.rotatedPages.get(currentPage) || 0;
+  const activeTool = currentTool.type ?? 'select';
 
-  // Annotation handlers
   const handleToolChange = (
     _event: React.MouseEvent<HTMLElement>,
     value: ToolbarAnnotationType | null,
@@ -175,23 +201,12 @@ export default function UnifiedToolbar({
     URL.revokeObjectURL(url);
   };
 
-  // Editor handlers
   const handleDeletePage = () => {
     if (isPageDeleted) {
       undoDeletePage(currentPage);
-    } else {
-      if (window.confirm(`Delete page ${currentPage}?`)) {
-        deletePage(currentPage);
-      }
+    } else if (window.confirm(`Delete page ${currentPage}?`)) {
+      deletePage(currentPage);
     }
-  };
-
-  const handleRotateLeft = () => {
-    rotatePage(currentPage, -90);
-  };
-
-  const handleRotateRight = () => {
-    rotatePage(currentPage, 90);
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -272,148 +287,84 @@ export default function UnifiedToolbar({
       sx={{
         display: 'flex',
         alignItems: 'center',
-        gap: 1,
+        gap: 0.5,
         flexWrap: 'wrap',
         minHeight: 48,
+        px: 1.5,
+        py: 0.75,
+        borderBottom: 1,
+        borderColor: 'divider',
+        bgcolor: 'background.paper',
       }}
     >
+      {/* Pointer and markup */}
+      <Box sx={groupSx}>
+        <ToggleButtonGroup
+          value={activeTool}
+          exclusive
+          onChange={handleToolChange}
+          size="small"
+          aria-label="Selection and markup tools"
+          sx={{ display: 'flex', gap: 0.25 }}
+        >
+          <Tooltip title="Select / pan" enterDelay={300}>
+            <ToggleButton value="select" aria-label="Select or pan">
+              <MousePointer2 size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+            </ToggleButton>
+          </Tooltip>
+          {MARKUP_TOOLS.map(({ value, label, Icon }) => (
+            <Tooltip key={value} title={label} enterDelay={300}>
+              <ToggleButton value={value} aria-label={label}>
+                <Icon size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+              </ToggleButton>
+            </Tooltip>
+          ))}
+        </ToggleButtonGroup>
+      </Box>
+
+      <Divider orientation="vertical" flexItem sx={dividerSx} />
+
+      {/* Shapes and text */}
       <ToggleButtonGroup
-        value={currentTool.type ?? 'select'}
-        exclusive
-        onChange={handleToolChange}
-        size="small"
-        aria-label="Selection tool"
-        sx={toolGroupSx}
-      >
-        <ToggleButton value="select" aria-label="Select or pan">
-          <Tooltip title="Select / Pan" enterDelay={300}>
-            <PanTool fontSize="small" />
-          </Tooltip>
-        </ToggleButton>
-      </ToggleButtonGroup>
-
-      <Divider orientation="vertical" flexItem />
-
-      <ToggleButtonGroup
-        value={currentTool.type ?? 'select'}
-        exclusive
-        onChange={handleToolChange}
-        size="small"
-        aria-label="Text markup tools"
-        sx={toolGroupSx}
-      >
-        <ToggleButton value="highlight" aria-label="Highlight text">
-          <Tooltip title="Highlight" enterDelay={300}>
-            <Highlight fontSize="small" />
-          </Tooltip>
-        </ToggleButton>
-        <ToggleButton value="underline" aria-label="Underline text">
-          <Tooltip title="Underline" enterDelay={300}>
-            <FormatUnderlined fontSize="small" />
-          </Tooltip>
-        </ToggleButton>
-        <ToggleButton value="strikethrough" aria-label="Strikethrough text">
-          <Tooltip title="Strikethrough" enterDelay={300}>
-            <FormatStrikethrough fontSize="small" />
-          </Tooltip>
-        </ToggleButton>
-      </ToggleButtonGroup>
-
-      <Divider orientation="vertical" flexItem />
-
-      {/* Drawing tools */}
-      <ToggleButtonGroup
-        value={currentTool.type ?? 'select'}
+        value={activeTool}
         exclusive
         onChange={handleToolChange}
         size="small"
         aria-label="Drawing and shape tools"
-        sx={toolGroupSx}
+        sx={{ display: 'flex', gap: 0.25 }}
       >
-        <ToggleButton value="freehand" aria-label="Freehand drawing">
-          <Tooltip title="Freehand draw" enterDelay={300}>
-            <Draw fontSize="small" />
+        {SHAPE_TOOLS.map(({ value, label, Icon }) => (
+          <Tooltip key={value} title={label} enterDelay={300}>
+            <ToggleButton value={value} aria-label={label}>
+              <Icon size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+            </ToggleButton>
           </Tooltip>
-        </ToggleButton>
-        <ToggleButton value="rectangle" aria-label="Rectangle">
-          <Tooltip title="Rectangle" enterDelay={300}>
-            <RectangleOutlined fontSize="small" />
-          </Tooltip>
-        </ToggleButton>
-        <ToggleButton value="circle" aria-label="Circle">
-          <Tooltip title="Circle" enterDelay={300}>
-            <CircleOutlined fontSize="small" />
-          </Tooltip>
-        </ToggleButton>
-        <ToggleButton value="arrow" aria-label="Arrow">
-          <Tooltip title="Arrow" enterDelay={300}>
-            <ArrowForward fontSize="small" />
-          </Tooltip>
-        </ToggleButton>
+        ))}
       </ToggleButtonGroup>
 
-      <Divider orientation="vertical" flexItem />
+      <Divider orientation="vertical" flexItem sx={dividerSx} />
 
-      {/* Text annotation */}
-      <ToggleButtonGroup
-        value={currentTool.type ?? 'select'}
-        exclusive
-        onChange={handleToolChange}
-        size="small"
-        aria-label="Text annotation tool"
-        sx={toolGroupSx}
-      >
-        <ToggleButton value="text" aria-label="Text note">
-          <Tooltip title="Text note" enterDelay={300}>
-            <TextFields fontSize="small" />
-          </Tooltip>
-        </ToggleButton>
-      </ToggleButtonGroup>
-
-      <Divider orientation="vertical" flexItem />
-
-      {/* Color picker */}
+      {/* Color and annotation delete */}
       <Select
         value={currentTool.color}
         onChange={handleColorChange}
         size="small"
         aria-label="Annotation color"
-        sx={{ minWidth: 100 }}
+        sx={{ minWidth: 118, '& .MuiSelect-select': { py: 0.75, display: 'flex', alignItems: 'center', gap: 1 } }}
         renderValue={(value) => (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Box
-              sx={{
-                width: 16,
-                height: 16,
-                borderRadius: '50%',
-                bgcolor: ANNOTATION_COLORS[value as AnnotationColor],
-                border: '1px solid',
-                borderColor: 'divider',
-              }}
-            />
-            {value}
-          </Box>
+          <>
+            <ColorDot color={ANNOTATION_COLORS[value as AnnotationColor]} />
+            <span style={{ textTransform: 'capitalize' }}>{value}</span>
+          </>
         )}
       >
-        {Object.entries(ANNOTATION_COLORS).map(([colorName, colorValue]) => (
-          <MenuItem key={colorName} value={colorName}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Box
-                sx={{
-                  width: 16,
-                  height: 16,
-                  borderRadius: '50%',
-                  bgcolor: colorValue,
-                  border: '1px solid',
-                  borderColor: 'divider',
-                }}
-              />
-              {colorName}
-            </Box>
+        {Object.entries(ANNOTATION_COLORS).map(([colorName, color]) => (
+          <MenuItem key={colorName} value={colorName} sx={{ textTransform: 'capitalize', gap: 1 }}>
+            <ColorDot color={color} />
+            {colorName}
           </MenuItem>
         ))}
       </Select>
-
       <Tooltip title="Delete selected annotation">
         <span>
           <IconButton
@@ -421,207 +372,184 @@ export default function UnifiedToolbar({
             onClick={handleDeleteAnnotation}
             disabled={!selectedAnnotationId}
             aria-label="Delete selected annotation"
+            sx={{ width: 34, height: 34 }}
           >
-            <Delete fontSize="small" />
+            <Trash2 size={ICON_SIZE} strokeWidth={ICON_STROKE} />
           </IconButton>
         </span>
       </Tooltip>
 
-      <Divider orientation="vertical" flexItem sx={{ height: 32, alignSelf: 'center' }} />
-
-      {/* ========== PDF EDITOR TOOLS ========== */}
+      <Divider orientation="vertical" flexItem sx={dividerSx} />
 
       {/* Page operations */}
-      <Tooltip title={isPageDeleted ? 'Undo delete page' : 'Delete current page'}>
-        <IconButton
-          size="small"
-          onClick={handleDeletePage}
-          color={isPageDeleted ? 'warning' : 'default'}
-          aria-label={isPageDeleted ? 'Undo delete page' : 'Delete current page'}
-        >
-          {isPageDeleted ? <Undo fontSize="small" /> : <Delete fontSize="small" />}
-        </IconButton>
-      </Tooltip>
-
-      <Tooltip title="Rotate left">
-        <IconButton size="small" onClick={handleRotateLeft} aria-label="Rotate page left">
-          <RotateLeft fontSize="small" />
-        </IconButton>
-      </Tooltip>
-
-      <Tooltip title="Rotate right">
-        <Badge
-          badgeContent={pageRotation > 0 ? `${pageRotation}°` : null}
-          color="primary"
-        >
-          <IconButton size="small" onClick={handleRotateRight} aria-label="Rotate page right">
-            <RotateRight fontSize="small" />
-          </IconButton>
-        </Badge>
-      </Tooltip>
-
-      <Divider orientation="vertical" flexItem sx={{ height: 32, alignSelf: 'center' }} />
-
-      {/* Image & Signature insertion */}
-      <input
-        ref={imageInputRef}
-        type="file"
-        accept="image/png,image/jpeg"
-        style={{ display: 'none' }}
-        aria-label="Choose image to insert"
-        onChange={handleImageUpload}
-      />
-      <Tooltip title="Insert image">
-        <IconButton
-          size="small"
-          onClick={() => imageInputRef.current?.click()}
-          aria-label="Insert image"
-        >
-          <ImageIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
-
-      <input
-        ref={signatureInputRef}
-        type="file"
-        accept="image/png"
-        style={{ display: 'none' }}
-        aria-label="Choose signature image"
-        onChange={handleSignatureUpload}
-      />
-      <Tooltip title="Insert signature">
-        <IconButton
-          size="small"
-          onClick={() => signatureInputRef.current?.click()}
-          aria-label="Insert signature"
-        >
-          <SignatureIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
-
-      <Divider orientation="vertical" flexItem sx={{ height: 32, alignSelf: 'center' }} />
-
-      {onToggleViewMode && (
-        <Tooltip title={viewMode === 'continuous' ? 'Single page view' : 'Continuous scroll'}>
+      <Box sx={groupSx}>
+        <Tooltip title={isPageDeleted ? 'Undo delete page' : 'Delete current page'}>
           <IconButton
             size="small"
-            onClick={onToggleViewMode}
-            color={viewMode === 'continuous' ? 'primary' : 'default'}
-            aria-label={viewMode === 'continuous' ? 'Switch to single page view' : 'Switch to continuous scroll'}
+            onClick={handleDeletePage}
+            color={isPageDeleted ? 'warning' : 'default'}
+            aria-label={isPageDeleted ? 'Undo delete page' : 'Delete current page'}
           >
-            {viewMode === 'continuous' ? <ViewDay /> : <ViewAgenda />}
+            {isPageDeleted ? (
+              <Undo2 size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+            ) : (
+              <Trash2 size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+            )}
           </IconButton>
         </Tooltip>
-      )}
 
-      {onRotateView && (
-        <Tooltip title="Rotate view clockwise">
-          <IconButton size="small" onClick={onRotateView} aria-label="Rotate view clockwise">
-            <RotateViewIcon fontSize="small" />
+        <Tooltip title="Rotate page left">
+          <IconButton size="small" onClick={() => rotatePage(currentPage, -90)} aria-label="Rotate page left">
+            <RotateCcw size={ICON_SIZE} strokeWidth={ICON_STROKE} />
           </IconButton>
         </Tooltip>
-      )}
 
-      <Tooltip title="Manage pages">
-        <IconButton
-          size="small"
-          onClick={() => setPageManagerOpen(true)}
-          aria-label="Manage pages"
-        >
-          <ViewModule fontSize="small" />
-        </IconButton>
-      </Tooltip>
-
-      <Tooltip title="Merge, split, or compress PDFs">
-        <IconButton
-          size="small"
-          onClick={() => setPdfOperationsOpen(true)}
-          aria-label="PDF operations"
-        >
-          <MoreHoriz fontSize="small" />
-        </IconButton>
-      </Tooltip>
-
-      <Tooltip title="Search in document">
-        <IconButton
-          size="small"
-          onClick={() => setSearchDialogOpen(true)}
-          aria-label="Search in document"
-        >
-          <Search />
-        </IconButton>
-      </Tooltip>
-
-      <Tooltip title="Keyboard shortcuts">
-        <IconButton
-          size="small"
-          onClick={() => setShortcutsDialogOpen(true)}
-          aria-label="Keyboard shortcuts"
-        >
-          <Help />
-        </IconButton>
-      </Tooltip>
-
-      {onCloseDocument && (
-        <Tooltip title="Close document">
-          <IconButton
-            size="small"
-            onClick={onCloseDocument}
-            aria-label="Close document"
-          >
-            <Close />
+        <Tooltip title="Rotate page right">
+          <IconButton size="small" onClick={() => rotatePage(currentPage, 90)} aria-label="Rotate page right">
+            <Badge
+              badgeContent={pageRotation > 0 ? `${pageRotation}°` : null}
+              color="primary"
+              sx={{ '& .MuiBadge-badge': { fontSize: 9, height: 14, minWidth: 14, top: 2, right: -2 } }}
+            >
+              <RotateCw size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+            </Badge>
           </IconButton>
         </Tooltip>
-      )}
+
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          style={{ display: 'none' }}
+          aria-label="Choose image to insert"
+          onChange={handleImageUpload}
+        />
+        <Tooltip title="Insert image">
+          <IconButton size="small" onClick={() => imageInputRef.current?.click()} aria-label="Insert image">
+            <ImagePlus size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </Tooltip>
+
+        <input
+          ref={signatureInputRef}
+          type="file"
+          accept="image/png"
+          style={{ display: 'none' }}
+          aria-label="Choose signature image"
+          onChange={handleSignatureUpload}
+        />
+        <Tooltip title="Insert signature">
+          <IconButton size="small" onClick={() => signatureInputRef.current?.click()} aria-label="Insert signature">
+            <PenLine size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </Tooltip>
+      </Box>
+
+      <Divider orientation="vertical" flexItem sx={dividerSx} />
+
+      {/* View and document */}
+      <Box sx={groupSx}>
+        {onToggleViewMode && (
+          <Tooltip title={viewMode === 'continuous' ? 'Single page view' : 'Continuous scroll'}>
+            <IconButton
+              size="small"
+              onClick={onToggleViewMode}
+              aria-label={viewMode === 'continuous' ? 'Switch to single page view' : 'Switch to continuous scroll'}
+            >
+              {viewMode === 'continuous' ? (
+                <Rows3 size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+              ) : (
+                <Square size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+              )}
+            </IconButton>
+          </Tooltip>
+        )}
+
+        {onRotateView && (
+          <Tooltip title="Rotate view clockwise">
+            <IconButton size="small" onClick={onRotateView} aria-label="Rotate view clockwise">
+              <RotateCwSquare size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+            </IconButton>
+          </Tooltip>
+        )}
+
+        <Tooltip title="Manage pages">
+          <IconButton size="small" onClick={() => setPageManagerOpen(true)} aria-label="Manage pages">
+            <LayoutGrid size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title="Merge, split, or compress PDFs">
+          <IconButton size="small" onClick={() => setPdfOperationsOpen(true)} aria-label="PDF operations">
+            <MoreHorizontal size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title="Search in document">
+          <IconButton size="small" onClick={() => setSearchDialogOpen(true)} aria-label="Search in document">
+            <Search size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title="Keyboard shortcuts">
+          <IconButton size="small" onClick={() => setShortcutsDialogOpen(true)} aria-label="Keyboard shortcuts">
+            <CircleHelp size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </Tooltip>
+
+        {onCloseDocument && (
+          <Tooltip title="Close document">
+            <IconButton size="small" onClick={onCloseDocument} aria-label="Close document">
+              <X size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+            </IconButton>
+          </Tooltip>
+        )}
+      </Box>
 
       <Box sx={{ flexGrow: 1 }} />
 
-      {/* Inspector toggle */}
-      <Tooltip title="Toggle Inspector">
-        <IconButton
-          size="small"
-          onClick={onToggleInspector}
-          color={inspectorOpen ? 'primary' : 'default'}
-          aria-label="Toggle document inspector"
-          aria-pressed={inspectorOpen}
-        >
-          <InfoIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
-
-      <Divider orientation="vertical" flexItem sx={{ height: 32, alignSelf: 'center' }} />
-
-      {/* Export actions */}
-      <PDFToWordButton />
-
-      <Tooltip title="Export annotations">
-        <IconButton
-          size="small"
-          onClick={handleExportAnnotations}
-          aria-label="Export annotations"
-        >
-          <FileDownloadOutlined fontSize="small" />
-        </IconButton>
-      </Tooltip>
-
-      <Tooltip title={isExporting ? 'Exporting PDF' : 'Export PDF'}>
-        <span>
-          <Badge
-            variant="dot"
-            color="error"
-            invisible={!hasUnsavedChanges}
+      {/* Inspector, export */}
+      <Box sx={groupSx}>
+        <Tooltip title="Toggle inspector">
+          <IconButton
+            size="small"
+            onClick={onToggleInspector}
+            color={inspectorOpen ? 'primary' : 'default'}
+            aria-label="Toggle document inspector"
+            aria-pressed={inspectorOpen}
           >
-            <IconButton
-              size="small"
-              onClick={handleExportPDF}
-              disabled={isExporting || (!hasUnsavedChanges && annotations.length === 0)}
-              aria-label={isExporting ? 'Exporting PDF' : 'Export PDF'}
-            >
-              <SaveAlt fontSize="small" />
-            </IconButton>
-          </Badge>
-        </span>
-      </Tooltip>
+            <Info size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </Tooltip>
+      </Box>
+
+      <Divider orientation="vertical" flexItem sx={dividerSx} />
+
+      <Box sx={groupSx}>
+        <PDFToWordButton />
+
+        <Tooltip title="Export annotations (JSON)">
+          <IconButton size="small" onClick={handleExportAnnotations} aria-label="Export annotations">
+            <Download size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title={isExporting ? 'Exporting PDF' : 'Export PDF'}>
+          <span>
+            <Badge variant="dot" color="error" invisible={!hasUnsavedChanges}>
+              <IconButton
+                size="small"
+                onClick={handleExportPDF}
+                disabled={isExporting || (!hasUnsavedChanges && annotations.length === 0)}
+                aria-label={isExporting ? 'Exporting PDF' : 'Export PDF'}
+                sx={{ color: 'primary.main' }}
+              >
+                <FileDown size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+              </IconButton>
+            </Badge>
+          </span>
+        </Tooltip>
+      </Box>
 
       <KeyboardShortcutsDialog
         open={shortcutsDialogOpen}

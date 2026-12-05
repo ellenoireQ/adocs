@@ -9,7 +9,7 @@ import {
   Snackbar,
   Tooltip,
 } from '@mui/material';
-import { DescriptionOutlined } from '@mui/icons-material';
+import { FileText } from 'lucide-react';
 import { usePDF } from '../../context/PDFContext';
 import { convertPDFToWordWithAPI } from '../../lib/pdf-api';
 
@@ -60,7 +60,7 @@ export default function PDFToWordButton({
             <Button
               variant="contained"
               size="large"
-              startIcon={<DescriptionOutlined fontSize="small" />}
+              startIcon={<FileText size={18} strokeWidth={1.75} />}
               onClick={handleConvert}
               disabled={!document?.file || isConverting}
               sx={{ px: 2.5, minHeight: 48 }}
@@ -81,7 +81,7 @@ export default function PDFToWordButton({
               {isConverting ? (
                 <CircularProgress size={18} aria-label="Converting PDF to Word" />
               ) : (
-                <DescriptionOutlined fontSize="small" />
+                <FileText size={18} strokeWidth={1.75} />
               )}
             </IconButton>
           </span>
