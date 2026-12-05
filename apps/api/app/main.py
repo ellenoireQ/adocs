@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.schemas import PDFInspectionResponse
 from app.services.pdf_compression import compress_pdf
+from app.services.pdf_text_edit import TextEditError, replace_text_span
 from app.services.pdf_to_word import (
     NoExtractableContentError,
     OCREngineUnavailableError,
@@ -183,5 +184,42 @@ async def compress_uploaded_pdf(
         headers={
             "Content-Disposition": f'attachment; filename="{safe_stem}_compressed.pdf"',
             "X-Original-Size": str(len(content)),
+        },
+    )
+
+
+@app.post("/api/v1/pdf/edit-text")
+async def edit_uploaded_pdf_text(
+    file: UploadFile = File(...),
+    page_number: int = Form(...),
+    find_text: str = Form(...),
+    new_text: str = Form(...),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+
+    try:
+        edited_content, fits = await run_in_threadpool(
+            replace_text_span,
+            content,
+            page_number,
+            find_text,
+            new_text,
+            MAX_PDF_PAGES,
+        )
+    except (EncryptedPDFError, InvalidPDFError, TextEditError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except PDFPageLimitError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+
+    safe_stem = (
+        re.sub(r"[^A-Za-z0-9._-]+", "_", PurePosixPath(file_name).stem).strip("._-")
+        or "document"
+    )
+    return Response(
+        content=edited_content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_stem}_edited.pdf"',
+            "X-Text-Fits": "true" if fits else "false",
         },
     )
