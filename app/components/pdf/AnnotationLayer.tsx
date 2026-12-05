@@ -10,15 +10,15 @@ import {
   DialogTitle,
   TextField,
 } from '@mui/material';
+import { Ellipse, FabricObject, Line, Polyline, Rect, StaticCanvas, Textbox } from 'fabric';
 import { useAnnotations } from '../../context/AnnotationContext';
 import { getBrushRender } from '../../lib/brush';
 import { usePDFEditor } from '../../context/PDFEditorContext';
 import {
   Annotation,
   AnnotationTool,
-  BrushStyle,
   Point,
-  Rect,
+  Rect as RectRegion,
   TextMarkupAnnotation,
   FreehandAnnotation,
   ShapeAnnotation,
@@ -43,7 +43,9 @@ export default function AnnotationLayer({
   pageWidth,
   pageHeight,
 }: AnnotationLayerProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fabricRef = useRef<StaticCanvas | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentPoints, setCurrentPoints] = useState<Point[]>([]);
   const [startPoint, setStartPoint] = useState<Point | null>(null);
@@ -77,8 +79,8 @@ export default function AnnotationLayer({
     return null;
   };
 
-  const canvasPoint = (e: React.MouseEvent<HTMLCanvasElement>): Point => {
-    const rect = canvasRef.current!.getBoundingClientRect();
+  const canvasPoint = (e: React.MouseEvent<HTMLDivElement>): Point => {
+    const rect = wrapperRef.current!.getBoundingClientRect();
     return screenToPDF(e.clientX - rect.left, e.clientY - rect.top);
   };
 
@@ -86,67 +88,80 @@ export default function AnnotationLayer({
   const screenToPDF = (screenX: number, screenY: number): Point =>
     displayToPage(screenX / scale, screenY / scale, rotation, pageWidth, pageHeight);
 
-  // Draw all annotations
+  // Create the Fabric canvas once per mount; Fabric handles devicePixelRatio (crisp on HiDPI)
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvas = new StaticCanvas(canvasRef.current!, {
+      width: pageWidth * scale,
+      height: pageHeight * scale,
+      renderOnAddRemove: false,
+    });
+    fabricRef.current = canvas;
+    return () => {
+      canvas.dispose();
+      fabricRef.current = null;
+    };
+    // Dimensions and transform are synced in the render effect below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Draw all annotations. Objects are in page points; the viewport transform applies rotation and zoom.
+  useEffect(() => {
+    const canvas = fabricRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    canvas.setDimensions({ width: pageWidth * scale, height: pageHeight * scale });
+    canvas.setViewportTransform(pageToDisplayTransform(rotation, pageWidth, pageHeight, scale));
+    canvas.clear();
 
-    // Clear canvas, then map unrotated page space onto the displayed page
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(...pageToDisplayTransform(rotation, pageWidth, pageHeight, scale));
-
-    // Draw each annotation
     annotations.forEach((annotation) => {
-      drawAnnotation(ctx, annotation, scale);
+      createObjects(annotation, scale).forEach((obj) => canvas.add(obj));
     });
 
     // Outline the selected annotation
     const selected = annotations.find((a) => a.id === selectedAnnotationId);
     if (selected) {
       const b = boundsOf(selected);
-      ctx.save();
-      ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = '#1976d2';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(b.x * scale - 3, b.y * scale - 3, b.width * scale + 6, b.height * scale + 6);
-      ctx.restore();
+      const pad = 3 / scale;
+      canvas.add(
+        new Rect({
+          left: b.x - pad,
+          top: b.y - pad,
+          width: b.width + pad * 2,
+          height: b.height + pad * 2,
+          fill: 'transparent',
+          stroke: '#1976d2',
+          strokeWidth: 1 / scale,
+          strokeDashArray: [4 / scale, 3 / scale],
+          selectable: false,
+          evented: false,
+        })
+      );
     }
 
-    // Draw current drawing in progress
+    // Ghost preview of the drawing in progress: same renderer as the committed annotation
     if (isDrawing && currentTool.type) {
-      ctx.strokeStyle = ANNOTATION_COLORS[currentTool.color];
-      ctx.lineWidth = currentTool.lineWidth;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      // Ghost preview: same renderer as the committed annotation, drawn translucent.
       const endPoint = currentPoints[currentPoints.length - 1];
       const draft =
         startPoint && endPoint
           ? buildDraftAnnotation(currentTool, pageNumber, startPoint, endPoint, currentPoints)
           : null;
       if (draft) {
-        ctx.save();
-        ctx.globalAlpha = 0.6;
-        drawAnnotation(ctx, draft, scale);
-        ctx.restore();
+        createObjects(draft, scale, 0.6).forEach((obj) => canvas.add(obj));
       }
     }
+
+    canvas.requestRenderAll();
   }, [annotations, scale, rotation, pageWidth, pageHeight, isDrawing, currentPoints, currentTool, startPoint, selectedAnnotationId, pageNumber]);
 
   const closeNote = () => {
     setNoteDraft(null);
-    setNoteText("");
+    setNoteText('');
   };
 
   const saveNote = () => {
     const content = noteText.trim();
     if (noteDraft && content) {
-      if (noteDraft.kind === "create") {
+      if (noteDraft.kind === 'create') {
         addAnnotation({ ...noteDraft.annotation, content });
       } else {
         updateAnnotation(noteDraft.id, { content } as Partial<Annotation>);
@@ -156,8 +171,8 @@ export default function AnnotationLayer({
   };
 
   // Mouse event handlers
-  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!canvasRef.current) return;
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!wrapperRef.current) return;
     const pdfPoint = canvasPoint(e);
 
     // Click-to-place insert: the clicked point becomes the image's top-left corner
@@ -185,16 +200,12 @@ export default function AnnotationLayer({
     setCurrentPoints([pdfPoint]);
   };
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isDrawing || !currentTool.type) return;
 
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const pdfPoint = screenToPDF(x, y);
+    const rect = wrapperRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const pdfPoint = screenToPDF(e.clientX - rect.left, e.clientY - rect.top);
 
     if (currentTool.type === 'freehand') {
       setCurrentPoints((prev) => [...prev, pdfPoint]);
@@ -261,6 +272,18 @@ export default function AnnotationLayer({
 
   return (
     <Box
+      ref={wrapperRef}
+      onMouseDown={handleMouseDown}
+      onMouseMove={handleMouseMove}
+      onMouseUp={handleMouseUp}
+      onMouseLeave={handleMouseUp}
+      onDoubleClick={(e) => {
+        const hit = hitTest(canvasPoint(e));
+        if (hit && hit.type === 'text') {
+          setNoteText(hit.content);
+          setNoteDraft({ kind: 'edit', id: hit.id });
+        }
+      }}
       sx={{
         position: 'absolute',
         top: 0,
@@ -273,19 +296,6 @@ export default function AnnotationLayer({
     >
       <canvas
         ref={canvasRef}
-        width={pageWidth * scale}
-        height={pageHeight * scale}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
-        onDoubleClick={(e) => {
-          const hit = hitTest(canvasPoint(e));
-          if (hit && hit.type === 'text') {
-            setNoteText(hit.content);
-            setNoteDraft({ kind: 'edit', id: hit.id });
-          }
-        }}
         style={{
           position: 'absolute',
           top: 0,
@@ -340,7 +350,7 @@ function displayToPage(x: number, y: number, rotation: number, dispW: number, di
   }
 }
 
-/** Canvas transform (in pixels) mapping unrotated page pixels to displayed pixels. */
+/** Viewport transform (in pixels) mapping unrotated page points to displayed pixels, including zoom. */
 function pageToDisplayTransform(
   rotation: number,
   dispW: number,
@@ -351,17 +361,17 @@ function pageToDisplayTransform(
   const h = dispH * scale;
   switch (rotation) {
     case 90:
-      return [0, 1, -1, 0, w, 0];
+      return [0, scale, -scale, 0, w, 0];
     case 180:
-      return [-1, 0, 0, -1, w, h];
+      return [-scale, 0, 0, -scale, w, h];
     case 270:
-      return [0, -1, 1, 0, 0, h];
+      return [0, -scale, scale, 0, 0, h];
     default:
-      return [1, 0, 0, 1, 0, 0];
+      return [scale, 0, 0, scale, 0, 0];
   }
 }
 
-function normalizedRect(a: Point, b: Point): Rect {
+function normalizedRect(a: Point, b: Point): RectRegion {
   return {
     x: Math.min(a.x, b.x),
     y: Math.min(a.y, b.y),
@@ -371,7 +381,7 @@ function normalizedRect(a: Point, b: Point): Rect {
 }
 
 // Bounding box of any annotation, in page points (top-left origin)
-function boundsOf(annotation: Annotation): Rect {
+function boundsOf(annotation: Annotation): RectRegion {
   let pts: Point[];
   switch (annotation.type) {
     case 'highlight':
@@ -402,229 +412,179 @@ function boundsOf(annotation: Annotation): Rect {
   return { x, y, width: Math.max(...xs, 0) - x, height: Math.max(...ys, 0) - y };
 }
 
-// Helper function to draw an annotation
-function drawAnnotation(
-  ctx: CanvasRenderingContext2D,
-  annotation: Annotation,
-  scale: number
-) {
-  ctx.strokeStyle = ANNOTATION_COLORS[annotation.color];
-  ctx.fillStyle = ANNOTATION_COLORS[annotation.color];
-  ctx.lineWidth = 'lineWidth' in annotation ? annotation.lineWidth : 2;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
+/** Fabric objects for one annotation, in page points. `ghost` lowers opacity for the live preview. */
+function createObjects(annotation: Annotation, scale: number, ghost = 1): FabricObject[] {
+  const color = ANNOTATION_COLORS[annotation.color];
+  const lineWidth = 'lineWidth' in annotation ? annotation.lineWidth : 2;
+  const common = { selectable: false, evented: false, objectCaching: false };
+  let objects: FabricObject[];
 
   switch (annotation.type) {
     case 'highlight':
+      objects = annotation.rects.map(
+        (r) => new Rect({ ...common, left: r.x, top: r.y, width: r.width, height: r.height, fill: color, stroke: null, opacity: 0.3 })
+      );
+      break;
+
     case 'underline':
+      objects = annotation.rects.map(
+        (r) =>
+          new Line([r.x, r.y + r.height, r.x + r.width, r.y + r.height], {
+            ...common,
+            stroke: color,
+            strokeWidth: lineWidth,
+            strokeLineCap: 'round',
+          })
+      );
+      break;
+
     case 'strikethrough':
-      drawTextMarkup(ctx, annotation as TextMarkupAnnotation, scale);
+      objects = annotation.rects.map(
+        (r) =>
+          new Line([r.x, r.y + r.height / 2, r.x + r.width, r.y + r.height / 2], {
+            ...common,
+            stroke: color,
+            strokeWidth: lineWidth,
+            strokeLineCap: 'round',
+          })
+      );
       break;
 
     case 'freehand':
-      drawFreehand(ctx, annotation as FreehandAnnotation, scale);
+      objects = freehandObjects(annotation, common);
       break;
 
-    case 'rectangle':
-      drawRectangle(ctx, annotation as ShapeAnnotation, scale);
+    case 'rectangle': {
+      const { rect } = annotation as ShapeAnnotation;
+      objects = [
+        new Rect({
+          ...common,
+          left: rect.x,
+          top: rect.y,
+          width: rect.width,
+          height: rect.height,
+          fill: annotation.filled ? color : 'transparent',
+          stroke: color,
+          strokeWidth: lineWidth,
+          strokeLineJoin: 'round',
+        }),
+      ];
       break;
-
-    case 'circle':
-      drawCircle(ctx, annotation as ShapeAnnotation, scale);
-      break;
-
-    case 'arrow':
-      drawArrow(ctx, annotation as ArrowAnnotation, scale);
-      break;
-
-    case 'text':
-      drawTextNote(ctx, annotation as TextAnnotation, scale);
-      break;
-  }
-}
-
-function drawTextMarkup(
-  ctx: CanvasRenderingContext2D,
-  annotation: TextMarkupAnnotation,
-  scale: number
-) {
-  ctx.globalAlpha = annotation.type === 'highlight' ? 0.3 : 1;
-
-  annotation.rects.forEach((rect) => {
-    const x = rect.x * scale;
-    const y = rect.y * scale;
-    const w = rect.width * scale;
-    const h = rect.height * scale;
-
-    if (annotation.type === 'highlight') {
-      ctx.fillRect(x, y, w, h);
-    } else if (annotation.type === 'underline') {
-      ctx.beginPath();
-      ctx.moveTo(x, y + h);
-      ctx.lineTo(x + w, y + h);
-      ctx.stroke();
-    } else if (annotation.type === 'strikethrough') {
-      ctx.beginPath();
-      ctx.moveTo(x, y + h / 2);
-      ctx.lineTo(x + w, y + h / 2);
-      ctx.stroke();
     }
-  });
 
-  ctx.globalAlpha = 1;
+    case 'circle': {
+      const { rect } = annotation as ShapeAnnotation;
+      objects = [
+        new Ellipse({
+          ...common,
+          left: rect.x,
+          top: rect.y,
+          rx: rect.width / 2,
+          ry: rect.height / 2,
+          fill: annotation.filled ? color : 'transparent',
+          stroke: color,
+          strokeWidth: lineWidth,
+        }),
+      ];
+      break;
+    }
+
+    case 'arrow': {
+      const { start, end } = annotation as ArrowAnnotation;
+      const angle = Math.atan2(end.y - start.y, end.x - start.x);
+      // Arrowhead is 15 screen pixels, so divide by scale to stay constant on zoom
+      const head = 15 / scale;
+      const arrowAngle = Math.PI / 6;
+      const style = { ...common, stroke: color, strokeWidth: lineWidth, strokeLineCap: 'round' as const };
+      objects = [
+        new Line([start.x, start.y, end.x, end.y], style),
+        new Line(
+          [
+            end.x - head * Math.cos(angle - arrowAngle),
+            end.y - head * Math.sin(angle - arrowAngle),
+            end.x,
+            end.y,
+          ],
+          style
+        ),
+        new Line(
+          [
+            end.x - head * Math.cos(angle + arrowAngle),
+            end.y - head * Math.sin(angle + arrowAngle),
+            end.x,
+            end.y,
+          ],
+          style
+        ),
+      ];
+      break;
+    }
+
+    case 'text': {
+      const note = annotation as TextAnnotation;
+      const padding = 8;
+      const width = note.width || 200;
+      const height = note.height || 100;
+      objects = [
+        new Rect({
+          ...common,
+          left: note.position.x,
+          top: note.position.y,
+          width,
+          height,
+          fill: color,
+          opacity: 0.9,
+          stroke: '#000000',
+          strokeWidth: 1 / scale,
+        }),
+        new Textbox(note.content, {
+          ...common,
+          left: note.position.x + padding,
+          top: note.position.y + padding,
+          width: width - padding * 2,
+          fontSize: note.fontSize,
+          lineHeight: 1.2,
+          fontFamily: 'sans-serif',
+          fill: '#000000',
+        }),
+      ];
+      break;
+    }
+
+    default:
+      objects = [];
+  }
+
+  if (ghost !== 1) {
+    objects.forEach((o) => o.set('opacity', (o.opacity ?? 1) * ghost));
+  }
+  return objects;
 }
 
-function drawFreehand(
-  ctx: CanvasRenderingContext2D,
+/** One polyline per brush pass, so the stroke matches the PDF export. */
+function freehandObjects(
   annotation: FreehandAnnotation,
-  scale: number
-) {
-  if (annotation.points.length < 2) return;
-  strokeFreehand(
-    ctx,
-    annotation.points,
-    scale,
-    annotation.lineWidth,
-    annotation.brush ?? 'pen',
-    ANNOTATION_COLORS[annotation.color]
+  common: { selectable: boolean; evented: boolean; objectCaching: boolean }
+): FabricObject[] {
+  const { points } = annotation;
+  if (points.length < 2) return [];
+  const style = getBrushRender(annotation.brush ?? 'pen', annotation.lineWidth);
+  const color = ANNOTATION_COLORS[annotation.color];
+  return style.passes.map(
+    (pass) =>
+      new Polyline(
+        points.map((p) => ({ x: p.x + pass.dx, y: p.y + pass.dy })),
+        {
+          ...common,
+          fill: null,
+          stroke: color,
+          strokeWidth: style.width,
+          strokeLineCap: 'round',
+          strokeLineJoin: 'round',
+          opacity: style.opacity,
+        }
+      )
   );
-}
-
-/** Strokes a freehand path using the brush style; shared with the live preview. */
-function strokeFreehand(
-  ctx: CanvasRenderingContext2D,
-  points: Point[],
-  scale: number,
-  lineWidth: number,
-  brush: BrushStyle,
-  color: string
-) {
-  const style = getBrushRender(brush, lineWidth);
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = style.width * scale;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.globalAlpha = style.opacity;
-  for (const pass of style.passes) {
-    ctx.beginPath();
-    ctx.moveTo((points[0].x + pass.dx) * scale, (points[0].y + pass.dy) * scale);
-    points.forEach((point) => {
-      ctx.lineTo((point.x + pass.dx) * scale, (point.y + pass.dy) * scale);
-    });
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawRectangle(
-  ctx: CanvasRenderingContext2D,
-  annotation: ShapeAnnotation,
-  scale: number
-) {
-  const x = annotation.rect.x * scale;
-  const y = annotation.rect.y * scale;
-  const w = annotation.rect.width * scale;
-  const h = annotation.rect.height * scale;
-
-  if (annotation.filled) {
-    ctx.fillRect(x, y, w, h);
-  } else {
-    ctx.strokeRect(x, y, w, h);
-  }
-}
-
-function drawCircle(
-  ctx: CanvasRenderingContext2D,
-  annotation: ShapeAnnotation,
-  scale: number
-) {
-  const x = annotation.rect.x * scale + (annotation.rect.width * scale) / 2;
-  const y = annotation.rect.y * scale + (annotation.rect.height * scale) / 2;
-  const radiusX = (annotation.rect.width * scale) / 2;
-  const radiusY = (annotation.rect.height * scale) / 2;
-
-  ctx.beginPath();
-  ctx.ellipse(x, y, radiusX, radiusY, 0, 0, 2 * Math.PI);
-
-  if (annotation.filled) {
-    ctx.fill();
-  } else {
-    ctx.stroke();
-  }
-}
-
-function drawArrow(
-  ctx: CanvasRenderingContext2D,
-  annotation: ArrowAnnotation,
-  scale: number
-) {
-  const startX = annotation.start.x * scale;
-  const startY = annotation.start.y * scale;
-  const endX = annotation.end.x * scale;
-  const endY = annotation.end.y * scale;
-
-  // Draw line
-  ctx.beginPath();
-  ctx.moveTo(startX, startY);
-  ctx.lineTo(endX, endY);
-  ctx.stroke();
-
-  // Draw arrowhead
-  const angle = Math.atan2(endY - startY, endX - startX);
-  const arrowLength = 15;
-  const arrowAngle = Math.PI / 6;
-
-  ctx.beginPath();
-  ctx.moveTo(endX, endY);
-  ctx.lineTo(
-    endX - arrowLength * Math.cos(angle - arrowAngle),
-    endY - arrowLength * Math.sin(angle - arrowAngle)
-  );
-  ctx.moveTo(endX, endY);
-  ctx.lineTo(
-    endX - arrowLength * Math.cos(angle + arrowAngle),
-    endY - arrowLength * Math.sin(angle + arrowAngle)
-  );
-  ctx.stroke();
-}
-
-function drawTextNote(
-  ctx: CanvasRenderingContext2D,
-  annotation: TextAnnotation,
-  scale: number
-) {
-  const x = annotation.position.x * scale;
-  const y = annotation.position.y * scale;
-  const w = (annotation.width || 200) * scale;
-  const h = (annotation.height || 100) * scale;
-
-  // Draw background
-  ctx.fillStyle = ANNOTATION_COLORS[annotation.color];
-  ctx.globalAlpha = 0.9;
-  ctx.fillRect(x, y, w, h);
-  ctx.globalAlpha = 1;
-
-  // Draw border
-  ctx.strokeStyle = '#000000';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x, y, w, h);
-
-  // Draw text
-  ctx.fillStyle = '#000000';
-  ctx.font = `${annotation.fontSize * scale}px sans-serif`;
-  ctx.textBaseline = 'top';
-  
-  const padding = 8 * scale;
-  const lines = annotation.content.split('\n');
-  lines.forEach((line, index) => {
-    ctx.fillText(
-      line,
-      x + padding,
-      y + padding + index * annotation.fontSize * scale * 1.2,
-      w - padding * 2
-    );
-  });
 }
 
 /** Builds the annotation for the current drag; used for both the preview and the committed result. */
