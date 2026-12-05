@@ -12,6 +12,15 @@ from app.schemas import PDFInspectionResponse
 from app.services.pdf_compression import compress_pdf
 from app.services.pdf_image_move import list_page_images, move_page_image
 from app.services.pdf_text_edit import TextEditError, replace_text_span
+from app.services.pdf_tools import (
+    PDFToolError,
+    add_page_numbers,
+    add_watermark,
+    images_to_pdf,
+    pdf_to_jpg,
+    protect_pdf,
+    unlock_pdf,
+)
 from app.services.pdf_to_word import (
     NoExtractableContentError,
     OCREngineUnavailableError,
@@ -29,6 +38,7 @@ MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 MAX_PDF_PAGES = 1000
 READ_CHUNK_BYTES = 1024 * 1024
 PDF_HEADER_WINDOW_BYTES = 1024
+MAX_IMAGE_BYTES_LIMIT = 25 * 1024 * 1024
 
 
 async def _read_pdf_upload(file: UploadFile) -> tuple[str, bytes]:
@@ -270,3 +280,111 @@ async def move_uploaded_pdf_image(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{safe_stem}_moved.pdf"'},
     )
+
+
+def _stem(file_name: str) -> str:
+    return (
+        re.sub(r"[^A-Za-z0-9._-]+", "_", PurePosixPath(file_name).stem).strip("._-")
+        or "document"
+    )
+
+
+def _tool_response(
+    content: bytes, media_type: str, file_name: str
+) -> Response:
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{file_name}"'},
+    )
+
+
+@app.post("/api/v1/tools/page-numbers")
+async def add_page_numbers_endpoint(
+    file: UploadFile = File(...),
+    position: Literal["bottom-center", "bottom-right", "top-center", "top-right"] = Form("bottom-center"),
+    start: int = Form(1, ge=0, le=100000),
+    fmt: str = Form("{n}", max_length=40),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(add_page_numbers, content, position, start, fmt)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_numbered.pdf")
+
+
+@app.post("/api/v1/tools/watermark")
+async def add_watermark_endpoint(
+    file: UploadFile = File(...),
+    text: str = Form(..., max_length=80),
+    opacity: float = Form(0.3, ge=0.05, le=1.0),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(add_watermark, content, text, opacity)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_watermarked.pdf")
+
+
+@app.post("/api/v1/tools/protect")
+async def protect_pdf_endpoint(
+    file: UploadFile = File(...),
+    password: str = Form(..., min_length=4, max_length=128),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(protect_pdf, content, password)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_protected.pdf")
+
+
+@app.post("/api/v1/tools/unlock")
+async def unlock_pdf_endpoint(
+    file: UploadFile = File(...),
+    password: str = Form("", max_length=128),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(unlock_pdf, content, password)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_unlocked.pdf")
+
+
+@app.post("/api/v1/tools/pdf-to-jpg")
+async def pdf_to_jpg_endpoint(
+    file: UploadFile = File(...),
+    dpi: int = Form(150, ge=72, le=300),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(pdf_to_jpg, content, dpi)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/zip", f"{_stem(file_name)}_images.zip")
+
+
+@app.post("/api/v1/tools/images-to-pdf")
+async def images_to_pdf_endpoint(files: list[UploadFile] = File(...)) -> Response:
+    if len(files) > 100:
+        raise HTTPException(status_code=413, detail="Add at most 100 images.")
+    images: list[tuple[str, bytes]] = []
+    for upload in files:
+        try:
+            name = PurePosixPath((upload.filename or "image").replace("\\", "/")).name
+            data = bytearray()
+            while chunk := await upload.read(READ_CHUNK_BYTES):
+                data.extend(chunk)
+                if len(data) > MAX_IMAGE_BYTES_LIMIT:
+                    raise HTTPException(status_code=413, detail="Each image must be 25 MB or smaller.")
+            images.append((name, bytes(data)))
+        finally:
+            await upload.close()
+    try:
+        result = await run_in_threadpool(images_to_pdf, images)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", "images_combined.pdf")
