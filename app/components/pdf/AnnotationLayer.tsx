@@ -271,6 +271,7 @@ export default function AnnotationLayer({
   };
 
   return (
+    <>
     <Box
       ref={wrapperRef}
       onMouseDown={handleMouseDown}
@@ -302,7 +303,9 @@ export default function AnnotationLayer({
           left: 0,
         }}
       />
-      <Dialog
+    </Box>
+    {/* Outside the Box so dialog clicks don't reach the drawing handlers */}
+    <Dialog
         open={noteDraft !== null}
         onClose={closeNote}
         fullWidth
@@ -328,7 +331,7 @@ export default function AnnotationLayer({
           </Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </>
   );
 }
 
