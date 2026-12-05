@@ -39,6 +39,8 @@ export default function PDFConvertWorkspace() {
         <PDFUploader
           onFileSelect={handleFileSelect}
           isLoading={isLoading}
+          heroTitle={t('convert.heroTitle')}
+          heroIntro={t('convert.heroIntro')}
           title={t('convert.uploadTitle')}
           description={t('convert.uploadDescription')}
           helperText={t('convert.uploadHelper')}

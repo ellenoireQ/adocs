@@ -3,11 +3,14 @@
 import { useRef, useState } from 'react';
 import { Box, Button, Typography, Paper, Stack } from '@mui/material';
 import { Newspaper as ArticleOutlined, PenLine as BorderColorOutlined, ScanSearch as ManageSearch, FileUp as UploadFile, FileText } from 'lucide-react';
+import { useI18n } from '../../lib/i18n/I18nProvider';
 
 
 interface PDFUploaderProps {
   onFileSelect: (file: File) => void;
   isLoading?: boolean;
+  heroTitle?: string;
+  heroIntro?: string;
   title?: string;
   description?: string;
   helperText?: string;
@@ -17,11 +20,14 @@ interface PDFUploaderProps {
 export default function PDFUploader({
   onFileSelect,
   isLoading,
+  heroTitle,
+  heroIntro,
   title,
   description,
   helperText,
   showFeatures = true,
 }: PDFUploaderProps) {
+  const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
 
@@ -53,9 +59,9 @@ export default function PDFUploader({
   };
 
   const features = [
-    { label: 'Read', icon: <ArticleOutlined size={18}  strokeWidth={1.75}/> },
-    { label: 'Annotate', icon: <BorderColorOutlined size={18}  strokeWidth={1.75}/> },
-    { label: 'Inspect', icon: <ManageSearch size={18}  strokeWidth={1.75}/> },
+    { label: t('uploader.featureRead'), icon: <ArticleOutlined size={18}  strokeWidth={1.75}/> },
+    { label: t('uploader.featureAnnotate'), icon: <BorderColorOutlined size={18}  strokeWidth={1.75}/> },
+    { label: t('uploader.featureInspect'), icon: <ManageSearch size={18}  strokeWidth={1.75}/> },
   ];
 
   return (
@@ -85,7 +91,7 @@ export default function PDFUploader({
               variant="overline"
               sx={{ color: 'text.secondary', letterSpacing: '0.12em', lineHeight: 1 }}
             >
-              PaperMind / PDF workspace
+              {t('uploader.eyebrow')}
             </Typography>
           </Stack>
 
@@ -99,14 +105,14 @@ export default function PDFUploader({
                 lineHeight: 1.08,
               }}
             >
-              Open a PDF to edit
+              {heroTitle ?? t('uploader.editTitle')}
             </Typography>
             <Typography
               variant="body1"
               color="text.secondary"
               sx={{ mt: 2, maxWidth: 420, lineHeight: 1.7 }}
             >
-              Read pages, add signatures, reorganize, or inspect a PDF in one workspace.
+              {heroIntro ?? t('uploader.editIntro')}
             </Typography>
           </Box>
 
@@ -188,10 +194,10 @@ export default function PDFUploader({
 
             <Box>
               <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>
-                {isLoading ? 'Opening your document' : title ?? 'Drop a PDF to get started'}
+                {isLoading ? t('uploader.opening') : title ?? t('uploader.dropTitle')}
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-                {description ?? 'Or choose a file from your device'}
+                {description ?? t('uploader.orChoose')}
               </Typography>
             </Box>
 
@@ -202,11 +208,11 @@ export default function PDFUploader({
               onClick={handleClick}
               sx={{ minWidth: 156, minHeight: 42, mt: 0.5 }}
             >
-              {isLoading ? 'Opening…' : 'Choose a PDF'}
+              {isLoading ? t('uploader.openingButton') : t('uploader.choose')}
             </Button>
 
             <Typography variant="caption" color="text.secondary">
-              {helperText ?? 'PDF files · Up to 100 MB'}
+              {helperText ?? t('uploader.helper')}
             </Typography>
           </Stack>
         </Paper>
