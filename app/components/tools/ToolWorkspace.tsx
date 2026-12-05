@@ -7,6 +7,7 @@ import { ArrowLeft, Download, FileUp, Play, X } from 'lucide-react';
 
 import { getPDFFileError, createPDFBlob, mergePDFs, splitPDF } from '../../lib/pdf-tools';
 import { runPDFToolWithAPI } from '../../lib/tools-api';
+import { useI18n } from '../../lib/i18n/I18nProvider';
 import { getToolBySlug, type ToolDefinition, type ToolField } from '../../lib/tool-catalog';
 
 const ICON_SIZE = 18;
@@ -32,8 +33,8 @@ function downloadBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function toErrorMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : 'Something went wrong. Please try again.';
+function toErrorMessage(cause: unknown, fallback: string): string {
+  return cause instanceof Error ? cause.message : fallback;
 }
 
 // Tool definitions contain icon components, so they are resolved here on the client
@@ -63,6 +64,7 @@ function ToolWorkspaceContent({
   embedded: boolean;
   initialFile: File | null;
 }) {
+  const { t } = useI18n();
   const multiple = tool.runner.type === 'api' ? tool.runner.multiple : true;
   const accept = tool.runner.type === 'api' ? tool.runner.accept : 'application/pdf,.pdf';
 
@@ -86,10 +88,10 @@ function ToolWorkspaceContent({
   };
 
   const validate = (): string => {
-    if (files.length === 0) return 'Add a file first.';
+    if (files.length === 0) return t('tools.addFileFirst');
     const isSplit = tool.runner.type === 'client' && Boolean(values.ranges?.trim());
     if (tool.runner.type === 'client' && !isSplit && files.length < 2) {
-      return 'Add at least two PDFs to merge, or enter page ranges to split the first one.';
+      return t('tools.addTwoFiles');
     }
     if (tool.runner.type === 'api' && tool.runner.accept === 'application/pdf,.pdf') {
       const fileError = getPDFFileError(files[0]);
@@ -98,10 +100,10 @@ function ToolWorkspaceContent({
     for (const field of tool.fields) {
       const value = values[field.name] ?? '';
       if (field.kind === 'password' && field.required && value.length < 4) {
-        return 'The password must be at least 4 characters.';
+        return t('tools.passwordShort');
       }
       if (field.kind !== 'select' && 'required' in field && field.required && !value.trim()) {
-        return `${field.label} is required.`;
+        return t('tools.fieldRequired', { label: field.label });
       }
     }
     return '';
@@ -139,7 +141,7 @@ function ToolWorkspaceContent({
         setResults([{ name, blob }]);
       }
     } catch (cause) {
-      setError(toErrorMessage(cause));
+      setError(toErrorMessage(cause, t('tools.genericError')));
     } finally {
       setIsRunning(false);
     }
@@ -200,7 +202,7 @@ function ToolWorkspaceContent({
       <Stack spacing={3}>
         {!embedded && (
           <Button component={Link} href="/workspace" startIcon={<ArrowLeft size={ICON_SIZE} strokeWidth={ICON_STROKE} />} sx={{ alignSelf: 'flex-start' }}>
-            Back to tools
+            {t('tools.back')}
           </Button>
         )}
 
@@ -220,7 +222,7 @@ function ToolWorkspaceContent({
                 variant="outlined"
                 startIcon={<FileUp size={ICON_SIZE} strokeWidth={ICON_STROKE} />}
               >
-                {multiple ? 'Add files' : files.length ? 'Replace file' : 'Choose file'}
+                {multiple ? t('tools.addFiles') : files.length ? t('tools.replaceFile') : t('tools.chooseFile')}
                 <input hidden type="file" accept={accept} multiple={multiple} onChange={handleFiles} />
               </Button>
             </Box>
@@ -235,7 +237,7 @@ function ToolWorkspaceContent({
                     <Button
                       size="small"
                       color="inherit"
-                      aria-label={`Remove ${file.name}`}
+                      aria-label={t('tools.remove', { name: file.name })}
                       onClick={() => removeFile(index)}
                       sx={{ minWidth: 0 }}
                     >
@@ -256,7 +258,7 @@ function ToolWorkspaceContent({
               disabled={isRunning}
               startIcon={<Play size={ICON_SIZE} strokeWidth={ICON_STROKE} />}
             >
-              {isRunning ? 'Processing...' : tool.title}
+              {isRunning ? t('tools.processing') : tool.title}
             </Button>
             <Typography variant="caption" color="text.secondary">
               {tool.outputNote}
@@ -276,7 +278,7 @@ function ToolWorkspaceContent({
                   onClick={() => downloadBlob(result.blob, result.name)}
                   sx={{ alignSelf: 'flex-start' }}
                 >
-                  Download {result.name}
+                  {t('tools.download', { name: result.name })}
                 </Button>
               ))}
             </Stack>
