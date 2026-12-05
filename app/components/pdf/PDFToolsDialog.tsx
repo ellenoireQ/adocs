@@ -44,7 +44,7 @@ export default function PDFToolsDialog({ slug, onClose, file }: PDFToolsDialogPr
               <X size={20} strokeWidth={1.75} aria-hidden="true" />
             </IconButton>
           </DialogTitle>
-          <DialogContent>
+          <DialogContent sx={{ px: 3, pb: 3, '.MuiDialogTitle-root + &': { pt: 3 } }}>
             <ToolWorkspace key={selected.slug} slug={selected.slug} embedded initialFile={file} />
           </DialogContent>
         </>

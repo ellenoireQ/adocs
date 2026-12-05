@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Alert, Box, Button, Container, Paper, Stack, TextField, Typography, MenuItem } from '@mui/material';
+import { Alert, Box, Button, Container, IconButton, Paper, Stack, TextField, Typography, MenuItem } from '@mui/material';
 import { ArrowLeft, Download, FileUp, Play, X } from 'lucide-react';
 
 import { getPDFFileError, createPDFBlob, mergePDFs, splitPDF } from '../../lib/pdf-tools';
@@ -216,6 +216,7 @@ function ToolWorkspaceContent({
   return (
     <Container
       maxWidth={embedded ? false : 'sm'}
+      disableGutters={embedded}
       sx={{ py: embedded ? 0 : 6, ...(embedded ? {} : {
             flexGrow: 1,
             minHeight: 0,
@@ -241,7 +242,13 @@ function ToolWorkspaceContent({
         )}
         <Typography color="text.secondary">{tool.description}</Typography>
 
-        <Paper variant="outlined" component="form" onSubmit={handleSubmit} sx={{ p: 3, borderRadius: 1.5 }}>
+        <Paper
+          variant={embedded ? 'elevation' : 'outlined'}
+          elevation={0}
+          component="form"
+          onSubmit={handleSubmit}
+          sx={{ p: embedded ? 0 : 3, borderRadius: 1.5 }}
+        >
           <Stack spacing={2.5}>
             <Box>
               <Button
@@ -261,15 +268,13 @@ function ToolWorkspaceContent({
                     <Typography variant="body2" noWrap>
                       {index + 1}. {file.name}
                     </Typography>
-                    <Button
+                    <IconButton
                       size="small"
-                      color="inherit"
                       aria-label={t('tools.remove', { name: file.name })}
                       onClick={() => removeFile(index)}
-                      sx={{ minWidth: 0 }}
                     >
                       <X size={ICON_SIZE} strokeWidth={ICON_STROKE} aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                   </Stack>
                 ))}
               </Stack>
@@ -279,23 +284,30 @@ function ToolWorkspaceContent({
 
             {error && <Alert severity="error">{error}</Alert>}
 
-            <Button
-              ref={submitRef}
-              type="submit"
-              variant="contained"
-              disabled={isRunning}
-              startIcon={<Play size={ICON_SIZE} strokeWidth={ICON_STROKE} />}
+            <Stack
+              direction={embedded ? 'row' : 'column'}
+              spacing={2}
+              sx={{ alignItems: embedded ? 'center' : 'stretch', justifyContent: 'space-between' }}
             >
-              {isRunning ? t('tools.processing') : t('tools.run')}
-            </Button>
-            <Typography variant="caption" color="text.secondary">
-              {tool.outputNote}
-            </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
+                {tool.outputNote}
+              </Typography>
+              <Button
+                ref={submitRef}
+                type="submit"
+                variant="contained"
+                disabled={isRunning}
+                startIcon={<Play size={ICON_SIZE} strokeWidth={ICON_STROKE} />}
+                sx={{ flexShrink: 0, minWidth: embedded ? 132 : undefined }}
+              >
+                {isRunning ? t('tools.processing') : t('tools.run')}
+              </Button>
+            </Stack>
           </Stack>
         </Paper>
 
         {results.length > 0 && (
-          <Paper ref={resultsRef} variant="outlined" sx={{ p: 3, borderRadius: 1.5 }}>
+          <Paper ref={resultsRef} variant="outlined" sx={{ p: embedded ? 2 : 3, borderRadius: 1.5 }}>
             <Stack spacing={1.5}>
               {results.map((result) => (
                 <Button
