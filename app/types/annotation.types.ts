@@ -94,11 +94,20 @@ export interface ArrowAnnotation extends BaseAnnotation {
 /**
  * Text annotation (sticky note style)
  */
+export type TextNoteStyle = 'sticky' | 'outlined' | 'plain';
+
+export const TEXT_NOTE_STYLE_LABELS: Record<TextNoteStyle, string> = {
+  sticky: 'Tempel',
+  outlined: 'Garis',
+  plain: 'Polos',
+};
+
 export interface TextAnnotation extends BaseAnnotation {
   type: 'text';
   position: Point;
   content: string;
   fontSize: number;
+  style?: TextNoteStyle; // missing on older notes: treated as sticky
   width?: number;
   height?: number;
 }

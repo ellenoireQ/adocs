@@ -179,20 +179,35 @@ export function drawAnnotationsOnPage(
         const height = ann.height ?? 100;
         const x = ann.position.x;
         const y = pageHeight - ann.position.y - height; // bottom of the note box
-        page.drawRectangle({
-          x,
-          y,
-          width,
-          height,
-          color: rgb(1, 1, 0.85),
-          borderColor: color,
-          borderWidth: 1,
-        });
+        const style = ann.style ?? 'sticky';
+        // Same look as the canvas: white ink falls back to black
+        const ink = ann.color === 'white' ? rgb(0, 0, 0) : color;
+        if (style === 'sticky') {
+          page.drawRectangle({
+            x,
+            y,
+            width,
+            height,
+            color,
+            opacity: 0.9,
+            borderColor: rgb(0, 0, 0),
+            borderWidth: 1,
+          });
+        } else if (style === 'outlined') {
+          page.drawRectangle({
+            x,
+            y,
+            width,
+            height,
+            borderColor: ink,
+            borderWidth: 1.5,
+          });
+        }
         const lines = wrapText(ann.content, font, size, width - pad * 2);
         lines.forEach((line, i) => {
           const lineY = y + height - pad - size * (i + 1);
           if (lineY < y) return;
-          page.drawText(line, { x: x + pad, y: lineY, size, font, color: rgb(0, 0, 0) });
+          page.drawText(line, { x: x + pad, y: lineY, size, font, color: style === 'sticky' ? rgb(0, 0, 0) : ink });
         });
         break;
       }

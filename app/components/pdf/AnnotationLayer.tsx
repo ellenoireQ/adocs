@@ -9,6 +9,8 @@ import {
   DialogContent,
   DialogTitle,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import { Ellipse, FabricObject, Line, Polyline, Rect, StaticCanvas, Textbox } from 'fabric';
 import { useAnnotations } from '../../context/AnnotationContext';
@@ -25,6 +27,8 @@ import {
   ArrowAnnotation,
   TextAnnotation,
   ANNOTATION_COLORS,
+  TEXT_NOTE_STYLE_LABELS,
+  TextNoteStyle,
   DEFAULT_ANNOTATION_SETTINGS,
 } from '../../types/annotation.types';
 
@@ -54,6 +58,7 @@ export default function AnnotationLayer({
     { kind: 'create'; annotation: TextAnnotation } | { kind: 'edit'; id: string } | null
   >(null);
   const [noteText, setNoteText] = useState('');
+  const [noteStyle, setNoteStyle] = useState<TextNoteStyle>('sticky');
 
   const {
     currentTool,
@@ -156,15 +161,16 @@ export default function AnnotationLayer({
   const closeNote = () => {
     setNoteDraft(null);
     setNoteText('');
+    setNoteStyle('sticky');
   };
 
   const saveNote = () => {
     const content = noteText.trim();
     if (noteDraft && content) {
       if (noteDraft.kind === 'create') {
-        addAnnotation({ ...noteDraft.annotation, content });
+        addAnnotation({ ...noteDraft.annotation, content, style: noteStyle });
       } else {
-        updateAnnotation(noteDraft.id, { content } as Partial<Annotation>);
+        updateAnnotation(noteDraft.id, { content, style: noteStyle } as Partial<Annotation>);
       }
     }
     closeNote();
@@ -244,6 +250,7 @@ export default function AnnotationLayer({
     switch (currentTool.type) {
       case 'text': {
         setNoteText('');
+        setNoteStyle('sticky');
         setNoteDraft({
           kind: 'create',
           annotation: {
@@ -282,6 +289,7 @@ export default function AnnotationLayer({
         const hit = hitTest(canvasPoint(e));
         if (hit && hit.type === 'text') {
           setNoteText(hit.content);
+          setNoteStyle(hit.style ?? 'sticky');
           setNoteDraft({ kind: 'edit', id: hit.id });
         }
       }}
@@ -323,6 +331,20 @@ export default function AnnotationLayer({
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
           />
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            size="small"
+            value={noteStyle}
+            onChange={(_, value: TextNoteStyle | null) => value && setNoteStyle(value)}
+            sx={{ mt: 1 }}
+          >
+            {(Object.keys(TEXT_NOTE_STYLE_LABELS) as TextNoteStyle[]).map((style) => (
+              <ToggleButton key={style} value={style}>
+                {TEXT_NOTE_STYLE_LABELS[style]}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
         </DialogContent>
         <DialogActions>
           <Button onClick={closeNote}>Batal</Button>
@@ -528,18 +550,39 @@ function createObjects(annotation: Annotation, scale: number, ghost = 1): Fabric
       const padding = 8;
       const width = note.width || 200;
       const height = note.height || 100;
-      objects = [
-        new Rect({
-          ...common,
-          left: note.position.x,
-          top: note.position.y,
-          width,
-          height,
-          fill: color,
-          opacity: 0.9,
-          stroke: '#000000',
-          strokeWidth: 1 / scale,
-        }),
+      const style = note.style ?? 'sticky';
+      // White ink would be invisible on white paper, so fall back to black
+      const ink = annotation.color === 'white' ? '#000000' : color;
+      objects = [];
+      if (style === 'sticky') {
+        objects.push(
+          new Rect({
+            ...common,
+            left: note.position.x,
+            top: note.position.y,
+            width,
+            height,
+            fill: color,
+            opacity: 0.9,
+            stroke: '#000000',
+            strokeWidth: 1 / scale,
+          })
+        );
+      } else if (style === 'outlined') {
+        objects.push(
+          new Rect({
+            ...common,
+            left: note.position.x,
+            top: note.position.y,
+            width,
+            height,
+            fill: 'transparent',
+            stroke: ink,
+            strokeWidth: 1.5 / scale,
+          })
+        );
+      }
+      objects.push(
         new Textbox(note.content, {
           ...common,
           left: note.position.x + padding,
@@ -548,9 +591,9 @@ function createObjects(annotation: Annotation, scale: number, ghost = 1): Fabric
           fontSize: note.fontSize,
           lineHeight: 1.2,
           fontFamily: 'sans-serif',
-          fill: '#000000',
-        }),
-      ];
+          fill: style === 'sticky' ? '#000000' : ink,
+        })
+      );
       break;
     }
 
