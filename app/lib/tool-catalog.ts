@@ -4,9 +4,14 @@ import {
   Droplet,
   FileImage,
   FileArchive,
+  FileText,
   Hash,
+  Image as ImageIcon,
+  ListOrdered,
   Lock,
   LockOpen,
+  RotateCw,
+  Scissors,
 } from 'lucide-react';
 
 export type ToolField =
@@ -112,6 +117,80 @@ export const TOOLS: ToolDefinition[] = [
       { kind: 'number', name: 'dpi', label: 'Resolution (DPI)', defaultValue: 150, min: 72, max: 300, step: 1 },
     ],
     outputNote: 'Downloads a ZIP with one JPG per page.',
+  },
+  {
+    slug: 'rotate',
+    title: 'Rotate PDF',
+    description: 'Turn pages 90, 180, or 270 degrees.',
+    icon: RotateCw,
+    runner: { type: 'api', endpoint: '/api/v1/tools/rotate', multiple: false, accept: PDF_ACCEPT },
+    fields: [
+      {
+        kind: 'select',
+        name: 'angle',
+        label: 'Rotation',
+        defaultValue: '90',
+        options: [
+          { value: '90', label: '90 degrees clockwise' },
+          { value: '180', label: '180 degrees' },
+          { value: '270', label: '270 degrees clockwise' },
+        ],
+      },
+      { kind: 'text', name: 'pages', label: 'Pages (optional)', defaultValue: '', helperText: 'Leave empty to rotate every page. Enter pages like 1-3, 5.', required: false },
+    ],
+    outputNote: 'Downloads a PDF with the chosen pages rotated.',
+  },
+  {
+    slug: 'extract-pages',
+    title: 'Extract or delete pages',
+    description: 'Keep only the pages you list, or remove them from the PDF.',
+    icon: Scissors,
+    runner: { type: 'api', endpoint: '/api/v1/tools/extract-pages', multiple: false, accept: PDF_ACCEPT },
+    fields: [
+      { kind: 'text', name: 'pages', label: 'Pages', defaultValue: '1', helperText: 'Enter pages like 1-3, 5. Extract keeps them in the order you type.', required: true, maxLength: 200 },
+      {
+        kind: 'select',
+        name: 'mode',
+        label: 'Action',
+        defaultValue: 'extract',
+        options: [
+          { value: 'extract', label: 'Extract listed pages' },
+          { value: 'delete', label: 'Delete listed pages' },
+        ],
+      },
+    ],
+    outputNote: 'Downloads a PDF with only the kept pages.',
+  },
+  {
+    slug: 'reorder-pages',
+    title: 'Reorder pages',
+    description: 'Set a new page order by listing every page number.',
+    icon: ListOrdered,
+    runner: { type: 'api', endpoint: '/api/v1/tools/reorder-pages', multiple: false, accept: PDF_ACCEPT },
+    fields: [
+      { kind: 'text', name: 'order', label: 'New page order', defaultValue: '', helperText: 'List every page once, e.g. 3, 1, 2 moves page 3 to the front.', required: true, maxLength: 200 },
+    ],
+    outputNote: 'Downloads a PDF with the pages in your new order.',
+  },
+  {
+    slug: 'pdf-to-png',
+    title: 'PDF to PNG',
+    description: 'Export every page of a PDF as a lossless PNG image, packaged in a ZIP.',
+    icon: ImageIcon,
+    runner: { type: 'api', endpoint: '/api/v1/tools/pdf-to-png', multiple: false, accept: PDF_ACCEPT },
+    fields: [
+      { kind: 'number', name: 'dpi', label: 'Resolution (DPI)', defaultValue: 150, min: 72, max: 300, step: 1 },
+    ],
+    outputNote: 'Downloads a ZIP with one PNG per page.',
+  },
+  {
+    slug: 'pdf-to-text',
+    title: 'PDF to text',
+    description: 'Extract the selectable text of a PDF into a plain text file.',
+    icon: FileText,
+    runner: { type: 'api', endpoint: '/api/v1/tools/pdf-to-text', multiple: false, accept: PDF_ACCEPT },
+    fields: [],
+    outputNote: 'Downloads a .txt file with a header for each page. Scanned pages have no text unless they were OCRed.',
   },
   {
     slug: 'images-to-pdf',
