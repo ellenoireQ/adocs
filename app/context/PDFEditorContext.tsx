@@ -11,6 +11,7 @@ import {
 import type { Annotation } from '../types/annotation.types';
 import { drawAnnotationsOnPage, dataUrlToBytes } from '../lib/annotation-export';
 import { usePDF } from './PDFContext';
+import { useAnnotations } from './AnnotationContext';
 
 /** A click-to-place insert waiting for the user to pick a spot on a page. */
 export interface PendingPlacement {
