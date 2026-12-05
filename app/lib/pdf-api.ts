@@ -1,6 +1,6 @@
 import type { PDFInspectionResponse } from '@/app/types/pdf-api.types';
 
-const API_BASE_URL = (
+export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 ).replace(/\/+$/, '');
 
@@ -143,7 +143,7 @@ export interface PDFPlacedImage {
   pageHeight: number;
 }
 
-async function readApiError(response: Response, fallback: string): Promise<never> {
+export async function readApiError(response: Response, fallback: string): Promise<never> {
   const payload: unknown = await response.json().catch(() => null);
   const detail =
     payload && typeof payload === 'object' && 'detail' in payload &&
