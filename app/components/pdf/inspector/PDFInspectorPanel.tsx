@@ -1,11 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
   Box,
   Drawer,
-  Tabs,
-  Tab,
   IconButton,
   Tooltip,
   Divider,
@@ -16,24 +14,18 @@ import {
 } from '@mui/material';
 
 import MetadataPanel from './MetadataPanel';
-import FontsPanel from './FontsPanel';
-import ImagesPanel from './ImagesPanel';
 import { usePDF } from '@/app/context/PDFContext';
 import { usePDFInspector } from '@/app/context/PDFInspectorContext';
-import { X as CloseIcon, FileText as MetadataIcon, Type as FontsIcon, Image as ImageIcon } from 'lucide-react';
+import { X as CloseIcon } from 'lucide-react';
 
 interface PDFInspectorPanelProps {
   open: boolean;
   onClose: () => void;
 }
 
-type InspectorTab = 'metadata' | 'fonts' | 'images';
-
 export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelProps) {
-  const [currentTab, setCurrentTab] = useState<InspectorTab>('metadata');
   const { document } = usePDF();
   const {
-    apiInspection,
     apiInspectionStatus,
     apiInspectionError,
     inspectDocument,
@@ -48,23 +40,6 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
       void inspectDocument(document.file);
     }
   }, [open, document, apiInspectionStatus, inspectDocument]);
-
-  const handleTabChange = (_event: React.SyntheticEvent, newValue: InspectorTab) => {
-    setCurrentTab(newValue);
-  };
-
-  const renderPanel = () => {
-    switch (currentTab) {
-      case 'metadata':
-        return <MetadataPanel />;
-      case 'fonts':
-        return <FontsPanel />;
-      case 'images':
-        return <ImagesPanel />;
-      default:
-        return null;
-    }
-  };
 
   return (
     <Drawer
@@ -104,32 +79,6 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
         </Tooltip>
       </Box>
 
-      <Box sx={{ px: 1 }}>
-        <Tabs
-          value={currentTab}
-          onChange={handleTabChange}
-          variant="scrollable"
-          scrollButtons="auto"
-          sx={{ minHeight: 44, '& .MuiTab-root': { minWidth: 44, minHeight: 44, px: 1 } }}
-        >
-          <Tab
-            icon={<Tooltip title="Metadata"><MetadataIcon size={18}  strokeWidth={1.75}/></Tooltip>}
-            value="metadata"
-            aria-label="Metadata"
-          />
-          <Tab
-            icon={<Tooltip title="Fonts"><FontsIcon size={18}  strokeWidth={1.75}/></Tooltip>}
-            value="fonts"
-            aria-label="Fonts"
-          />
-          <Tab
-            icon={<Tooltip title="Images"><ImageIcon size={18}  strokeWidth={1.75}/></Tooltip>}
-            value="images"
-            aria-label="Images"
-          />
-        </Tabs>
-      </Box>
-
       <Divider />
 
       {apiInspectionStatus === 'loading' && (
@@ -139,11 +88,6 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
           sx={{ m: 1 }}
         >
           Inspecting document with Python...
-        </Alert>
-      )}
-      {apiInspectionStatus === 'ready' && apiInspection && (
-        <Alert severity="success" sx={{ m: 1 }}>
-          Python inspection complete
         </Alert>
       )}
       {apiInspectionStatus === 'error' && (
@@ -166,7 +110,7 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
 
       {open && (
         <Box sx={{ flex: 1, overflow: 'auto' }}>
-          {renderPanel()}
+          <MetadataPanel />
         </Box>
       )}
     </Drawer>
