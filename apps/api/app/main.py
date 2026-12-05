@@ -11,6 +11,12 @@ from starlette.concurrency import run_in_threadpool
 from app.schemas import PDFInspectionResponse
 from app.services.pdf_compression import compress_pdf
 from app.services.pdf_image_move import list_page_images, move_page_image
+from app.services.pdf_merge_split import (
+    MAX_MERGE_FILES,
+    merge_pdfs,
+    split_pdf,
+    zip_outputs,
+)
 from app.services.pdf_text_edit import TextEditError, replace_text_span
 from app.services.pdf_tools import (
     PDFToolError,
@@ -542,3 +548,42 @@ async def repair_pdf_endpoint(file: UploadFile = File(...)) -> Response:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_repaired.pdf")
 
+
+
+@app.post("/api/v1/tools/merge-split")
+async def merge_split_endpoint(
+    files: list[UploadFile] = File(...),
+    ranges: str = Form("", max_length=500),
+) -> Response:
+    # Blank ranges merge all files in order; ranges split the single file into one output per range.
+    if ranges.strip():
+        if len(files) != 1:
+            raise HTTPException(status_code=422, detail="Choose one PDF file to split.")
+        file_name, content = await _read_pdf_upload(files[0])
+        stem = _stem(file_name)
+        try:
+            outputs = await run_in_threadpool(split_pdf, content, ranges)
+        except PDFToolError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if len(outputs) == 1:
+            label, data = outputs[0]
+            return _tool_response(data, "application/pdf", f"{stem}_pages_{label}.pdf")
+        archive = await run_in_threadpool(zip_outputs, outputs, stem)
+        return _tool_response(archive, "application/zip", f"{stem}_split.zip")
+
+    if len(files) > MAX_MERGE_FILES:
+        raise HTTPException(
+            status_code=413, detail=f"Choose no more than {MAX_MERGE_FILES} PDF files."
+        )
+    documents: list[bytes] = []
+    first_name = "merged"
+    for index, upload in enumerate(files):
+        file_name, content = await _read_pdf_upload(upload)
+        if index == 0:
+            first_name = file_name
+        documents.append(content)
+    try:
+        result = await run_in_threadpool(merge_pdfs, documents)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(first_name)}_merged.pdf")
