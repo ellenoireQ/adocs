@@ -137,6 +137,8 @@ export default function AnnotationLayer({
         new Rect({
           left: b.x - pad,
           top: b.y - pad,
+          originX: 'left',
+          originY: 'top',
           width: b.width + pad * 2,
           height: b.height + pad * 2,
           fill: 'transparent',
@@ -453,7 +455,8 @@ function boundsOf(annotation: Annotation): RectRegion {
 function createObjects(annotation: Annotation, scale: number, ghost = 1): FabricObject[] {
   const color = ANNOTATION_COLORS[annotation.color];
   const lineWidth = 'lineWidth' in annotation ? annotation.lineWidth : 2;
-  const common = { selectable: false, evented: false, objectCaching: false };
+  // Fabric defaults to a center origin; annotation coordinates are top-left corners
+  const common = { selectable: false, evented: false, objectCaching: false, originX: 'left' as const, originY: 'top' as const };
   let objects: FabricObject[];
 
   switch (annotation.type) {
