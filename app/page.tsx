@@ -37,8 +37,9 @@ export default function Home() {
               href="/"
               style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'inherit', textDecoration: 'none' }}
             >
-              <DescriptionOutlined size={24} aria-hidden="true" strokeWidth={1.75}/>
-              <Typography variant="h6" color="text.primary">
+              <Box component="img" src="/brand/papermind-icon.svg" alt="" aria-hidden="true" className="brand-icon-light" sx={{ width: 44, height: 44, flexShrink: 0 }} />
+              <Box component="img" src="/brand/papermind-icon-white.svg" alt="" aria-hidden="true" className="brand-icon-dark" sx={{ width: 44, height: 44, flexShrink: 0 }} />
+              <Typography variant="h6" color="text.primary" sx={{ fontWeight: 700, textTransform: 'lowercase', letterSpacing: '-0.01em' }}>
                 {t('app.name')}
               </Typography>
             </Link>
