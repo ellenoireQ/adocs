@@ -905,3 +905,36 @@ papermind/
 - **Styling**: Apply the matching scale variables and PDF.js text-layer selection styles, including rotated pages.
 - **Validation**: The production bundle compiles and focused ESLint passes with two existing unused-variable warnings; full type-check remains blocked by unrelated existing errors.
 
+### 2026-12-05: Audit dan Perbaikan Tools PDF serta Fondasi Deploy
+
+#### ✅ Selesai
+- [x] **PDF Tools (UI/UX)**: nama file hasil download kini memakai nama dari server (sebelumnya selalu `.pdf`, termasuk PDF→Text); CORS mengekspos `Content-Disposition`.
+- [x] **Form tool**: validasi field wajib untuk input angka, pesan error 422 dibaca manusia, cancel tidak menghapus pilihan file, split hanya untuk satu file.
+- [x] **Dialog tool**: judul tampil sekali, header dengan ikon + judul + tombol close, form diratakan (mode standalone tidak diubah), hasil otomatis di-scroll ke view, tombol Run tetap terjangkau di layar pendek.
+- [x] **Halaman tool**: konten bisa di-scroll dengan scrollbar disembunyikan.
+- [x] **Merge & Split**: dipindah ke server (`POST /api/v1/tools/merge-split`, `pdf_merge_split.py`).
+- [x] **Keamanan PDF**: owner password acak per file (sebelumnya tetap); metadata kosong tidak menimpa nilai lama.
+- [x] **Isolasi proses PDF**: `pdf_worker.py` menjalankan tiap job di child process dengan timeout, semaphore, dan batas memori (`RLIMIT_AS`, Linux saja); timeout/crash mengembalikan 503.
+- [x] **Observability API**: `X-Request-ID`, log request dan job PDF tanpa isi file (`observability.py`).
+- [x] **Deploy**: `apps/api/Dockerfile`, `Dockerfile` root, `docker-compose.yml`, `.dockerignore`, dan `.github/workflows/ci.yml` (job api-tests, web-build, docker-images). ⚠️ Belum diverifikasi: Docker belum terpasang di mesin ini, CI hanya berjalan di GitHub.
+- [x] **Build**: error TypeScript yang memblokir `next build` diperbaiki; `npm run build` lulus.
+- [x] **Routing**: slug tool tidak dikenal menjawab 404 lewat `proxy.ts`; halaman 404 bermerek (`app/not-found.tsx`) dengan teks EN/ID.
+- [x] **Stall dev/prod**: MUI `CssBaseline` di bawah `cacheComponents` menyebabkan halaman macet; diganti baseline CSS di `app/globals.css`.
+- [x] **Locale**: pilihan bahasa tersimpan setelah reload dan `<html lang>` mengikuti locale.
+- [x] **i18n**: halaman `/convert` dan uploader sudah memakai `t(...)`; hint ukuran upload disesuaikan ke batas server 25 MB.
+
+#### 🔎 Temuan Belum Diperbaiki
+- [ ] Images-to-PDF belum mengecek ukuran file di sisi klien (server menolak > 25 MB).
+- [ ] Images-to-PDF belum bisa mengubah urutan gambar; deskripsi hanya menyebut urutan penambahan.
+- [ ] Status proses hanya berupa teks "Processing…" pada tombol, belum ada progres.
+- [ ] Perbaikan scrollbar tersembunyi belum diterapkan ke `/convert` dan `/inspect`.
+- [ ] Desain ulang form dialog (`035abbc`) belum dikonfirmasi pengguna.
+- [ ] Kode merge/split di sisi klien (`app/lib/pdf-tools.ts`, `PDFOperationsDialog.tsx`) sudah tidak dipakai; belum dihapus.
+- [ ] Warning renderer React di `/editor` saat dev masih ada (±355× "Detected multiple renderers"); belum ada perbaikan yang terkonfirmasi. `devIndicators: false` bukan solusi terkonfirmasi.
+- [ ] Lint: 679 problem (57 error, 622 warning). Lint belum di-gate di CI sampai error dibersihkan.
+- [ ] `<html lang>` default di SSR masih `en`; client memperbaruinya setelah mount.
+- [ ] Laporan bug Next.js (stall MUI global styles di `cacheComponents`; `notFound()` mengembalikan 200) sudah disiapkan sebagai draf, belum dikirim.
+
+#### 🎯 Berikutnya
+- SaaS: autentikasi → penyimpanan/workspace → batas penggunaan & billing. Belum ditambahkan ke Phase 6.
+
