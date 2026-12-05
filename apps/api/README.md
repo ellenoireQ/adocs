@@ -40,6 +40,13 @@ is outside its default location. Scanned pages remain images if OCR finds no
 text. Configure allowed browser origins with the
 comma-separated `PAPERMIND_WEB_ORIGINS` environment variable.
 
+Every PDF job runs in a separate worker process. Configure its limits with:
+
+- `PDF_WORKER_TIMEOUT_SECONDS` (default `60`): jobs past this time are stopped and return 503.
+- `PDF_WORKER_MEMORY_MB` (default `2048`): address-space cap per job on Linux. Windows has no
+  equivalent, so the cap is not enforced there.
+- `PDF_WORKER_CONCURRENCY` (default `2`): maximum jobs running at once per API process.
+
 ## Tests
 
 ```powershell

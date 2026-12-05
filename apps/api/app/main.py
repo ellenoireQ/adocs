@@ -5,8 +5,12 @@ from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.responses import Response
-from starlette.concurrency import run_in_threadpool
+from starlette.responses import JSONResponse, Response
+from app.services.pdf_worker import (
+    PDFWorkerCrashedError,
+    PDFWorkerTimeoutError,
+    run_pdf_job,
+)
 
 from app.schemas import PDFInspectionResponse
 from app.services.pdf_compression import compress_pdf
@@ -112,6 +116,22 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(PDFWorkerTimeoutError)
+async def _handle_pdf_timeout(_request, _exc: PDFWorkerTimeoutError) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "PDF processing took too long. Try a smaller file or fewer pages."},
+    )
+
+
+@app.exception_handler(PDFWorkerCrashedError)
+async def _handle_pdf_crash(_request, _exc: PDFWorkerCrashedError) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "PDF processing failed. Try a smaller or simpler file."},
+    )
+
+
 @app.get("/api/v1/health")
 async def health_check() -> dict[str, str]:
     return {"status": "ok"}
@@ -127,7 +147,7 @@ async def inspect_uploaded_pdf(
     file_name, content = await _read_pdf_upload(file)
 
     try:
-        return await run_in_threadpool(
+        return await run_pdf_job(
             inspect_pdf,
             content,
             file_name,
@@ -148,7 +168,7 @@ async def convert_uploaded_pdf_to_word(
     file_name, content = await _read_pdf_upload(file)
 
     try:
-        word_content = await run_in_threadpool(
+        word_content = await run_pdf_job(
             convert_pdf_to_word,
             content,
             file_name,
@@ -191,7 +211,7 @@ async def compress_uploaded_pdf(
     file_name, content = await _read_pdf_upload(file)
 
     try:
-        compressed_content = await run_in_threadpool(
+        compressed_content = await run_pdf_job(
             compress_pdf,
             content,
             profile,
@@ -228,7 +248,7 @@ async def edit_uploaded_pdf_text(
     file_name, content = await _read_pdf_upload(file)
 
     try:
-        edited_content, fits = await run_in_threadpool(
+        edited_content, fits = await run_pdf_job(
             replace_text_span,
             content,
             page_number,
@@ -263,7 +283,7 @@ async def list_uploaded_pdf_images(
     _, content = await _read_pdf_upload(file)
 
     try:
-        images = await run_in_threadpool(list_page_images, content, page_number, MAX_PDF_PAGES)
+        images = await run_pdf_job(list_page_images, content, page_number, MAX_PDF_PAGES)
     except (EncryptedPDFError, InvalidPDFError, TextEditError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except PDFPageLimitError as exc:
@@ -282,7 +302,7 @@ async def move_uploaded_pdf_image(
     file_name, content = await _read_pdf_upload(file)
 
     try:
-        moved_content = await run_in_threadpool(
+        moved_content = await run_pdf_job(
             move_page_image, content, page_number, image_index, dx, dy, MAX_PDF_PAGES
         )
     except (EncryptedPDFError, InvalidPDFError, TextEditError) as exc:
@@ -327,7 +347,7 @@ async def add_page_numbers_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(add_page_numbers, content, position, start, fmt)
+        result = await run_pdf_job(add_page_numbers, content, position, start, fmt)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_numbered.pdf")
@@ -341,7 +361,7 @@ async def add_watermark_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(add_watermark, content, text, opacity)
+        result = await run_pdf_job(add_watermark, content, text, opacity)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_watermarked.pdf")
@@ -354,7 +374,7 @@ async def protect_pdf_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(protect_pdf, content, password)
+        result = await run_pdf_job(protect_pdf, content, password)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_protected.pdf")
@@ -367,7 +387,7 @@ async def unlock_pdf_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(unlock_pdf, content, password)
+        result = await run_pdf_job(unlock_pdf, content, password)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_unlocked.pdf")
@@ -380,7 +400,7 @@ async def pdf_to_jpg_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(pdf_to_jpg, content, dpi)
+        result = await run_pdf_job(pdf_to_jpg, content, dpi)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/zip", f"{_stem(file_name)}_images.zip")
@@ -403,7 +423,7 @@ async def images_to_pdf_endpoint(files: list[UploadFile] = File(...)) -> Respons
         finally:
             await upload.close()
     try:
-        result = await run_in_threadpool(images_to_pdf, images)
+        result = await run_pdf_job(images_to_pdf, images)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", "images_combined.pdf")
@@ -417,7 +437,7 @@ async def rotate_pdf_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(rotate_pages, content, angle, pages)
+        result = await run_pdf_job(rotate_pages, content, angle, pages)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_rotated.pdf")
@@ -431,7 +451,7 @@ async def extract_pages_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(extract_pages, content, pages, mode)
+        result = await run_pdf_job(extract_pages, content, pages, mode)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     suffix = "extracted" if mode == "extract" else "trimmed"
@@ -445,7 +465,7 @@ async def reorder_pages_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(reorder_pages, content, order)
+        result = await run_pdf_job(reorder_pages, content, order)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_reordered.pdf")
@@ -458,7 +478,7 @@ async def pdf_to_png_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(pdf_to_png, content, dpi)
+        result = await run_pdf_job(pdf_to_png, content, dpi)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/zip", f"{_stem(file_name)}_images.zip")
@@ -468,7 +488,7 @@ async def pdf_to_png_endpoint(
 async def pdf_to_text_endpoint(file: UploadFile = File(...)) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(pdf_to_text, content)
+        result = await run_pdf_job(pdf_to_text, content)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "text/plain; charset=utf-8", f"{_stem(file_name)}.txt")
@@ -484,7 +504,7 @@ async def crop_pdf_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(crop_pages, content, left, top, right, bottom)
+        result = await run_pdf_job(crop_pages, content, left, top, right, bottom)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_cropped.pdf")
@@ -494,7 +514,7 @@ async def crop_pdf_endpoint(
 async def extract_images_endpoint(file: UploadFile = File(...)) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(extract_images, content)
+        result = await run_pdf_job(extract_images, content)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/zip", f"{_stem(file_name)}_images.zip")
@@ -507,7 +527,7 @@ async def redact_pdf_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(redact_text, content, text)
+        result = await run_pdf_job(redact_text, content, text)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_redacted.pdf")
@@ -517,7 +537,7 @@ async def redact_pdf_endpoint(
 async def flatten_pdf_endpoint(file: UploadFile = File(...)) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(flatten_pdf, content)
+        result = await run_pdf_job(flatten_pdf, content)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_flattened.pdf")
@@ -533,7 +553,7 @@ async def edit_metadata_endpoint(
 ) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(edit_metadata, content, title, author, subject, keywords)
+        result = await run_pdf_job(edit_metadata, content, title, author, subject, keywords)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_metadata.pdf")
@@ -543,7 +563,7 @@ async def edit_metadata_endpoint(
 async def repair_pdf_endpoint(file: UploadFile = File(...)) -> Response:
     file_name, content = await _read_pdf_upload(file)
     try:
-        result = await run_in_threadpool(repair_pdf, content)
+        result = await run_pdf_job(repair_pdf, content)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(file_name)}_repaired.pdf")
@@ -562,13 +582,13 @@ async def merge_split_endpoint(
         file_name, content = await _read_pdf_upload(files[0])
         stem = _stem(file_name)
         try:
-            outputs = await run_in_threadpool(split_pdf, content, ranges)
+            outputs = await run_pdf_job(split_pdf, content, ranges)
         except PDFToolError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         if len(outputs) == 1:
             label, data = outputs[0]
             return _tool_response(data, "application/pdf", f"{stem}_pages_{label}.pdf")
-        archive = await run_in_threadpool(zip_outputs, outputs, stem)
+        archive = await run_pdf_job(zip_outputs, outputs, stem)
         return _tool_response(archive, "application/zip", f"{stem}_split.zip")
 
     if len(files) > MAX_MERGE_FILES:
@@ -583,7 +603,7 @@ async def merge_split_endpoint(
             first_name = file_name
         documents.append(content)
     try:
-        result = await run_in_threadpool(merge_pdfs, documents)
+        result = await run_pdf_job(merge_pdfs, documents)
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "application/pdf", f"{_stem(first_name)}_merged.pdf")
