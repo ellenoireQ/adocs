@@ -27,6 +27,7 @@ import {
   MoreHorizontal,
   MousePointer2,
   TextCursorInput,
+  Move,
   Paintbrush,
   Pen,
   PenLine,
@@ -173,6 +174,8 @@ export default function UnifiedToolbar({
     insertBlankPage,
     textEditMode,
     setTextEditMode,
+    imageMoveMode,
+    setImageMoveMode,
   } = usePDFEditor();
   const { visiblePageNumber } = useLivePageState();
 
@@ -193,6 +196,7 @@ export default function UnifiedToolbar({
     value: ToolbarAnnotationType | null,
   ) => {
     setTextEditMode(false);
+    setImageMoveMode(false);
     if (value === 'select') {
       setAnnotationType(null);
     } else if (value !== null) {
@@ -338,12 +342,30 @@ export default function UnifiedToolbar({
           <ToggleButton
             value='text-edit'
             selected={textEditMode}
-            onChange={() => setTextEditMode(!textEditMode)}
+            onChange={() => {
+              setImageMoveMode(false);
+              setTextEditMode(!textEditMode);
+            }}
             size='small'
             aria-label='Edit teks PDF'
             sx={{ display: 'flex', gap: 0.5 }}
           >
             <TextCursorInput size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </ToggleButton>
+        </Tooltip>
+        <Tooltip title={imageMoveMode ? 'Keluar dari mode pindah gambar' : 'Pindah gambar PDF'} enterDelay={300}>
+          <ToggleButton
+            value='image-move'
+            selected={imageMoveMode}
+            onChange={() => {
+              setTextEditMode(false);
+              setImageMoveMode(!imageMoveMode);
+            }}
+            size='small'
+            aria-label='Pindah gambar PDF'
+            sx={{ display: 'flex', gap: 0.5 }}
+          >
+            <Move size={ICON_SIZE} strokeWidth={ICON_STROKE} />
           </ToggleButton>
         </Tooltip>
       </Box>

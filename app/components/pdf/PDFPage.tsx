@@ -8,7 +8,7 @@ import AnnotationLayer from './AnnotationLayer';
 import { useAnnotations } from '../../context/AnnotationContext';
 import { usePDF } from '../../context/PDFContext';
 import { usePDFEditor } from '../../context/PDFEditorContext';
-import { editPDFTextWithAPI } from '../../lib/pdf-api';
+import { editPDFTextWithAPI, listPDFImagesWithAPI, movePDFImageWithAPI, type PDFPlacedImage } from '../../lib/pdf-api';
 
 interface PDFPageProps {
   documentProxy: PDFDocumentProxy;
@@ -33,7 +33,7 @@ export default function PDFPage({
   const textLayerRef = useRef<HTMLDivElement>(null);
   const { document: pdfDocument, loadDocument } = usePDF();
   const { currentTool } = useAnnotations();
-  const { textEditMode } = usePDFEditor();
+  const { textEditMode, imageMoveMode } = usePDFEditor();
   const [notice, setNotice] = useState<{ severity: 'warning' | 'error'; message: string } | null>(null);
 
   // Double-click a text span (select mode only) to edit it in place.
@@ -102,6 +102,49 @@ export default function PDFPage({
 
   // Combine viewer rotation with editor rotation
   const totalRotation = (rotation + editorRotation) % 360;
+  const imageMoveActive = imageMoveMode && totalRotation === 0 && !!pdfDocument?.file;
+  const sourceFile = pdfDocument?.file;
+  const [images, setImages] = useState<PDFPlacedImage[]>([]);
+  const [imageDrag, setImageDrag] = useState<{ index: number; startX: number; startY: number; dx: number; dy: number } | null>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  // Load placed images of this page while image move mode is on.
+  useEffect(() => {
+    if (!imageMoveActive || !sourceFile) return;
+    let cancelled = false;
+    listPDFImagesWithAPI(sourceFile, pageNumber)
+      .then((list) => {
+        if (!cancelled) setImages(list);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setNotice({ severity: 'error', message: err instanceof Error ? err.message : 'Gagal membaca gambar.' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [imageMoveActive, sourceFile, pageNumber]);
+
+  const finishImageDrag = async () => {
+    const drag = imageDrag;
+    setImageDrag(null);
+    const overlay = overlayRef.current;
+    const img = images.find((item) => item.index === drag?.index);
+    if (!drag || !img || !overlay || !sourceFile) return;
+    const rect = overlay.getBoundingClientRect();
+    const dxPts = (drag.dx * img.pageWidth) / rect.width;
+    const dyPts = (drag.dy * img.pageHeight) / rect.height;
+    if (Math.abs(dxPts) < 0.5 && Math.abs(dyPts) < 0.5) return;
+    try {
+      const blob = await movePDFImageWithAPI(sourceFile, pageNumber, img.index, dxPts, dyPts);
+      const moved = new File([blob], sourceFile.name.replace(/\.pdf$/i, '_moved.pdf'), {
+        type: 'application/pdf',
+      });
+      await loadDocument(moved);
+    } catch (err) {
+      setNotice({ severity: 'error', message: err instanceof Error ? err.message : 'Gagal memindahkan gambar.' });
+    }
+  };
+
   // pdf.js viewport rotation is absolute: add the page native /Rotate
 
   useEffect(() => {
@@ -283,6 +326,52 @@ export default function PDFPage({
             userSelect: 'text',
           }}
         />
+        {/* Image move overlay: drag placed images in image move mode */}
+        {imageMoveActive && (
+          <Box
+            ref={overlayRef}
+            sx={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+          >
+            {images.map((img) => {
+              const moving = imageDrag?.index === img.index;
+              return (
+                <Box
+                  key={img.index}
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    setImageDrag({ index: img.index, startX: event.clientX, startY: event.clientY, dx: 0, dy: 0 });
+                  }}
+                  onPointerMove={(event) => {
+                    setImageDrag((drag) =>
+                      drag && drag.index === img.index
+                        ? { ...drag, dx: event.clientX - drag.startX, dy: event.clientY - drag.startY }
+                        : drag,
+                    );
+                  }}
+                  onPointerUp={() => {
+                    void finishImageDrag();
+                  }}
+                  sx={{
+                    position: 'absolute',
+                    left: `${(img.x / img.pageWidth) * 100}%`,
+                    top: `${(img.y / img.pageHeight) * 100}%`,
+                    width: `${(img.width / img.pageWidth) * 100}%`,
+                    height: `${(img.height / img.pageHeight) * 100}%`,
+                    border: '2px dashed',
+                    borderColor: 'primary.main',
+                    bgcolor: 'action.hover',
+                    cursor: 'move',
+                    pointerEvents: 'auto',
+                    touchAction: 'none',
+                    transform: moving ? `translate(${imageDrag.dx}px, ${imageDrag.dy}px)` : undefined,
+                    zIndex: 2,
+                  }}
+                />
+              );
+            })}
+          </Box>
+        )}
         {/* Annotation Layer */}
         {pageSize && (
           <AnnotationLayer

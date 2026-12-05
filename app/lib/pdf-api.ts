@@ -132,3 +132,61 @@ export async function editPDFTextWithAPI(
     fits: response.headers.get('X-Text-Fits') !== 'false',
   };
 }
+
+export interface PDFPlacedImage {
+  index: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  pageWidth: number;
+  pageHeight: number;
+}
+
+async function readApiError(response: Response, fallback: string): Promise<never> {
+  const payload: unknown = await response.json().catch(() => null);
+  const detail =
+    payload && typeof payload === 'object' && 'detail' in payload &&
+    typeof payload.detail === 'string'
+      ? payload.detail
+      : `${fallback} (${response.status}).`;
+  throw new Error(detail);
+}
+
+export async function listPDFImagesWithAPI(file: File, pageNumber: number): Promise<PDFPlacedImage[]> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('page_number', String(pageNumber));
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/pdf/images`, {
+    method: 'POST',
+    body: formData,
+  });
+  if (!response.ok) await readApiError(response, 'Image list failed');
+
+  const payload = (await response.json()) as { images: PDFPlacedImage[] };
+  return payload.images;
+}
+
+export async function movePDFImageWithAPI(
+  file: File,
+  pageNumber: number,
+  imageIndex: number,
+  dx: number,
+  dy: number,
+): Promise<Blob> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('page_number', String(pageNumber));
+  formData.append('image_index', String(imageIndex));
+  formData.append('dx', String(dx));
+  formData.append('dy', String(dy));
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/pdf/move-image`, {
+    method: 'POST',
+    body: formData,
+  });
+  if (!response.ok) await readApiError(response, 'Image move failed');
+
+  return response.blob();
+}

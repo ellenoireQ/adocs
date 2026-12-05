@@ -69,7 +69,7 @@ export default function AnnotationLayer({
     selectAnnotation,
     updateAnnotation,
   } = useAnnotations();
-  const { pendingPlacement, setPendingPlacement, insertImage, insertSignature, textEditMode } = usePDFEditor();
+  const { pendingPlacement, setPendingPlacement, insertImage, insertSignature, textEditMode, imageMoveMode } = usePDFEditor();
 
   const annotations = getAnnotationsByPage(pageNumber);
   const noteColor =
@@ -305,7 +305,7 @@ export default function AnnotationLayer({
         left: 0,
         width: pageWidth * scale,
         height: pageHeight * scale,
-        pointerEvents: textEditMode ? 'none' : 'auto',
+        pointerEvents: textEditMode || imageMoveMode ? 'none' : 'auto',
         cursor: currentTool.type || pendingPlacement ? 'crosshair' : 'default',
       }}
     >

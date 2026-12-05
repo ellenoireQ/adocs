@@ -41,6 +41,8 @@ interface PDFEditorContextType {
   setPendingPlacement: (placement: PendingPlacement | null) => void;
   textEditMode: boolean;
   setTextEditMode: (enabled: boolean) => void;
+  imageMoveMode: boolean;
+  setImageMoveMode: (enabled: boolean) => void;
 
   // Page operations
   deletePage: (pageNumber: number) => void;
@@ -68,6 +70,7 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
   const [editState, setEditState] = useState<PDFEditState>(EMPTY_EDIT_STATE);
   const [pendingPlacement, setPendingPlacement] = useState<PendingPlacement | null>(null);
   const [textEditMode, setTextEditMode] = useState(false);
+  const [imageMoveMode, setImageMoveMode] = useState(false);
 
   // Edits belong to one document; reset when a new file is loaded.
   // Adjusting state during render (not in an effect) avoids a cascading render.
@@ -291,6 +294,8 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
       setPendingPlacement,
       textEditMode,
       setTextEditMode,
+      imageMoveMode,
+      setImageMoveMode,
       deletePage,
       undoDeletePage,
       rotatePage,
@@ -306,6 +311,7 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
       hasUnsavedChanges,
       pendingPlacement,
       textEditMode,
+      imageMoveMode,
       deletePage,
       undoDeletePage,
       rotatePage,
