@@ -47,6 +47,8 @@ export default function PDFPage({
     let cancelled = false;
     span.contentEditable = 'true';
     span.spellcheck = false;
+    const previousColor = span.style.color;
+    span.style.color = '#000';
     span.style.background = '#fff';
     span.style.outline = '2px solid #1976d2';
     span.style.cursor = 'text';
@@ -67,6 +69,7 @@ export default function PDFPage({
     });
     span.addEventListener('blur', () => {
       span.contentEditable = 'false';
+      span.style.color = previousColor;
       span.style.background = '';
       span.style.outline = '';
       span.style.cursor = '';
