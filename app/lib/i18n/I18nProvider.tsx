@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LOCALES, messages, type Locale, type TranslationKey } from './messages';
 
 const STORAGE_KEY = 'papermind-locale';
@@ -18,11 +18,6 @@ function readLocale(): Locale {
   } catch {
     return DEFAULT_LOCALE;
   }
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
 }
 
 function writeLocale(locale: Locale) {
@@ -47,7 +42,22 @@ const I18nContext = createContext<I18nContextType>({
 });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const locale = useSyncExternalStore(subscribe, readLocale, () => DEFAULT_LOCALE);
+  // Start from the default on both server and first client render so hydration matches,
+  // then read the stored locale once mounted.
+  const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
+
+  useEffect(() => {
+    const sync = () => setLocaleState(readLocale());
+    sync();
+    listeners.add(sync);
+    return () => {
+      listeners.delete(sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const setLocale = useCallback((next: Locale) => writeLocale(next), []);
 
