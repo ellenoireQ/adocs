@@ -255,3 +255,111 @@ def pdf_to_text(content: bytes) -> bytes:
         return "\n\n".join(parts).encode("utf-8")
     finally:
         document.close()
+
+
+def crop_pages(content: bytes, left: float, top: float, right: float, bottom: float) -> bytes:
+    if min(left, top, right, bottom) < 0:
+        raise PDFToolError("Margins cannot be negative.")
+    document = _open(content)
+    try:
+        if document.is_encrypted:
+            raise PDFToolError("Unlock the PDF before cropping it.")
+        for page in document:
+            box = page.cropbox
+            if box.width - left - right <= 0 or box.height - top - bottom <= 0:
+                raise PDFToolError("The crop margins are larger than a page.")
+            page.set_cropbox(
+                fitz.Rect(box.x0 + left, box.y0 + top, box.x1 - right, box.y1 - bottom)
+            )
+        return _save(document)
+    finally:
+        document.close()
+
+
+def extract_images(content: bytes) -> bytes:
+    document = _open(content)
+    try:
+        if document.is_encrypted:
+            raise PDFToolError("Unlock the PDF before extracting its images.")
+        buffer = io.BytesIO()
+        count = 0
+        seen: set[int] = set()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            for page_index, page in enumerate(document, start=1):
+                for image in page.get_images(full=True):
+                    xref = image[0]
+                    if xref in seen:
+                        continue
+                    seen.add(xref)
+                    info = document.extract_image(xref)
+                    count += 1
+                    name = f"page-{page_index:03d}-image-{count:03d}.{info['ext']}"
+                    archive.writestr(name, info["image"])
+        if count == 0:
+            raise PDFToolError("No embedded images were found in this PDF.")
+        return buffer.getvalue()
+    finally:
+        document.close()
+
+
+def redact_text(content: bytes, text: str) -> bytes:
+    if not text.strip():
+        raise PDFToolError("Enter the text to redact.")
+    document = _open(content)
+    try:
+        if document.is_encrypted:
+            raise PDFToolError("Unlock the PDF before redacting it.")
+        found = 0
+        for page in document:
+            rects = page.search_for(text)
+            found += len(rects)
+            for rect in rects:
+                page.add_redact_annot(rect, fill=(0, 0, 0))
+            if rects:
+                page.apply_redactions()
+        if found == 0:
+            raise PDFToolError("The text was not found in this PDF.")
+        return _save(document)
+    finally:
+        document.close()
+
+
+def flatten_pdf(content: bytes) -> bytes:
+    document = _open(content)
+    try:
+        if document.is_encrypted:
+            raise PDFToolError("Unlock the PDF before flattening it.")
+        document.bake(annots=True, widgets=True)
+        return _save(document)
+    finally:
+        document.close()
+
+
+def edit_metadata(content: bytes, title: str, author: str, subject: str, keywords: str) -> bytes:
+    document = _open(content)
+    try:
+        if document.is_encrypted:
+            raise PDFToolError("Unlock the PDF before editing its metadata.")
+        metadata = dict(document.metadata or {})
+        metadata.update(
+            {"title": title, "author": author, "subject": subject, "keywords": keywords}
+        )
+        document.set_metadata(metadata)
+        return _save(document)
+    finally:
+        document.close()
+
+
+def repair_pdf(content: bytes) -> bytes:
+    try:
+        document = fitz.open(stream=content, filetype="pdf")
+    except Exception as exc:
+        raise PDFToolError("The PDF is too damaged to repair.") from exc
+    try:
+        if document.is_encrypted:
+            raise PDFToolError("Unlock the PDF before repairing it.")
+        if document.page_count == 0:
+            raise PDFToolError("No readable pages were found in this PDF.")
+        return document.tobytes(garbage=4, deflate=True, clean=True)
+    finally:
+        document.close()

@@ -8,7 +8,13 @@ from app.services.pdf_tools import (
     PDFToolError,
     add_page_numbers,
     add_watermark,
+    crop_pages,
+    edit_metadata,
+    extract_images,
     extract_pages,
+    flatten_pdf,
+    redact_text,
+    repair_pdf,
     images_to_pdf,
     pdf_to_jpg,
     pdf_to_png,
@@ -129,3 +135,45 @@ def test_pdf_to_png_packages_each_page():
 def test_pdf_to_text_separates_pages():
     text = pdf_to_text(make_pdf(2)).decode("utf-8")
     assert "--- Page 1 ---" in text and "Page 2" in text
+
+
+def test_crop_pages_shrinks_cropbox() -> None:
+    result = crop_pages(make_pdf(1), 10, 20, 30, 40)
+    box = fitz.open(stream=result, filetype="pdf")[0].cropbox
+    assert box.x0 == 10 and box.y0 == 20
+
+
+def test_crop_pages_rejects_oversized_margins() -> None:
+    with pytest.raises(PDFToolError):
+        crop_pages(make_pdf(1), 400, 0, 400, 0)
+
+
+def test_redact_text_removes_matching_text() -> None:
+    document = fitz.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "SECRET value")
+    page.insert_text((72, 120), "keep this")
+    result = redact_text(document.tobytes(), "SECRET")
+    text = fitz.open(stream=result, filetype="pdf")[0].get_text()
+    assert "SECRET" not in text
+    assert "keep this" in text
+
+
+def test_redact_text_requires_match() -> None:
+    with pytest.raises(PDFToolError):
+        redact_text(make_pdf(1), "missing-token")
+
+
+def test_edit_metadata_sets_title() -> None:
+    result = edit_metadata(make_pdf(1), "Report", "Me", "", "")
+    assert fitz.open(stream=result, filetype="pdf").metadata["title"] == "Report"
+
+
+def test_extract_images_requires_images() -> None:
+    with pytest.raises(PDFToolError):
+        extract_images(make_pdf(1))
+
+
+def test_flatten_and_repair_return_pdf() -> None:
+    assert fitz.open(stream=flatten_pdf(make_pdf(2)), filetype="pdf").page_count == 2
+    assert fitz.open(stream=repair_pdf(make_pdf(2)), filetype="pdf").page_count == 2

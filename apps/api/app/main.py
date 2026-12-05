@@ -16,8 +16,14 @@ from app.services.pdf_tools import (
     PDFToolError,
     add_page_numbers,
     add_watermark,
+    crop_pages,
+    edit_metadata,
+    extract_images,
     extract_pages,
+    flatten_pdf,
     images_to_pdf,
+    redact_text,
+    repair_pdf,
     pdf_to_jpg,
     pdf_to_png,
     pdf_to_text,
@@ -458,4 +464,79 @@ async def pdf_to_text_endpoint(file: UploadFile = File(...)) -> Response:
     except PDFToolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _tool_response(result, "text/plain; charset=utf-8", f"{_stem(file_name)}.txt")
+
+
+@app.post("/api/v1/tools/crop")
+async def crop_pdf_endpoint(
+    file: UploadFile = File(...),
+    left: float = Form(0, ge=0, le=2000),
+    top: float = Form(0, ge=0, le=2000),
+    right: float = Form(0, ge=0, le=2000),
+    bottom: float = Form(0, ge=0, le=2000),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(crop_pages, content, left, top, right, bottom)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_cropped.pdf")
+
+
+@app.post("/api/v1/tools/extract-images")
+async def extract_images_endpoint(file: UploadFile = File(...)) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(extract_images, content)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/zip", f"{_stem(file_name)}_images.zip")
+
+
+@app.post("/api/v1/tools/redact")
+async def redact_pdf_endpoint(
+    file: UploadFile = File(...),
+    text: str = Form(..., max_length=200),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(redact_text, content, text)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_redacted.pdf")
+
+
+@app.post("/api/v1/tools/flatten")
+async def flatten_pdf_endpoint(file: UploadFile = File(...)) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(flatten_pdf, content)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_flattened.pdf")
+
+
+@app.post("/api/v1/tools/metadata")
+async def edit_metadata_endpoint(
+    file: UploadFile = File(...),
+    title: str = Form("", max_length=300),
+    author: str = Form("", max_length=300),
+    subject: str = Form("", max_length=300),
+    keywords: str = Form("", max_length=300),
+) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(edit_metadata, content, title, author, subject, keywords)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_metadata.pdf")
+
+
+@app.post("/api/v1/tools/repair")
+async def repair_pdf_endpoint(file: UploadFile = File(...)) -> Response:
+    file_name, content = await _read_pdf_upload(file)
+    try:
+        result = await run_in_threadpool(repair_pdf, content)
+    except PDFToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _tool_response(result, "application/pdf", f"{_stem(file_name)}_repaired.pdf")
 
