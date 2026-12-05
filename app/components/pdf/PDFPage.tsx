@@ -218,7 +218,7 @@ export default function PDFPage({
           <AnnotationLayer
             pageNumber={pageNumber}
             scale={scale}
-            rotation={rotation}
+            rotation={totalRotation}
             pageWidth={pageSize.width}
             pageHeight={pageSize.height}
           />

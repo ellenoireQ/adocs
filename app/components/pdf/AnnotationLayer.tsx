@@ -1,7 +1,15 @@
 'use client';
 
-import { useRef, useEffect, useState, useCallback } from 'react';
-import { Box } from '@mui/material';
+import { useRef, useEffect, useState } from 'react';
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  TextField,
+} from '@mui/material';
 import { useAnnotations } from '../../context/AnnotationContext';
 import { usePDFEditor } from '../../context/PDFEditorContext';
 import {
@@ -36,6 +44,11 @@ export default function AnnotationLayer({
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentPoints, setCurrentPoints] = useState<Point[]>([]);
   const [startPoint, setStartPoint] = useState<Point | null>(null);
+  // Text note being created (not yet added) or an existing note being edited
+  const [noteDraft, setNoteDraft] = useState<
+    { kind: 'create'; annotation: TextAnnotation } | { kind: 'edit'; id: string } | null
+  >(null);
+  const [noteText, setNoteText] = useState('');
 
   const {
     currentTool,
@@ -67,15 +80,8 @@ export default function AnnotationLayer({
   };
 
   // Convert screen coordinates to PDF coordinates
-  const screenToPDF = useCallback(
-    (screenX: number, screenY: number): Point => {
-      return {
-        x: screenX / scale,
-        y: screenY / scale,
-      };
-    },
-    [scale]
-  );
+  const screenToPDF = (screenX: number, screenY: number): Point =>
+    displayToPage(screenX / scale, screenY / scale, rotation, pageWidth, pageHeight);
 
   // Draw all annotations
   useEffect(() => {
@@ -85,8 +91,10 @@ export default function AnnotationLayer({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Clear canvas
+    // Clear canvas, then map unrotated page space onto the displayed page
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(...pageToDisplayTransform(rotation, pageWidth, pageHeight, scale));
 
     // Draw each annotation
     annotations.forEach((annotation) => {
@@ -124,7 +132,24 @@ export default function AnnotationLayer({
         drawPreview(ctx, currentTool.type, startPoint, endPoint, scale, currentTool);
       }
     }
-  }, [annotations, scale, isDrawing, currentPoints, currentTool, startPoint, selectedAnnotationId]);
+  }, [annotations, scale, rotation, pageWidth, pageHeight, isDrawing, currentPoints, currentTool, startPoint, selectedAnnotationId]);
+
+  const closeNote = () => {
+    setNoteDraft(null);
+    setNoteText("");
+  };
+
+  const saveNote = () => {
+    const content = noteText.trim();
+    if (noteDraft && content) {
+      if (noteDraft.kind === "create") {
+        addAnnotation({ ...noteDraft.annotation, content });
+      } else {
+        updateAnnotation(noteDraft.id, { content } as Partial<Annotation>);
+      }
+    }
+    closeNote();
+  };
 
   // Mouse event handlers
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -250,17 +275,19 @@ export default function AnnotationLayer({
         break;
 
       case 'text': {
-        const content = window.prompt('Isi catatan:', '');
-        if (!content) break;
-        newAnnotation = {
-          ...baseAnnotation,
-          type: 'text',
-          position: startPoint,
-          content,
-          fontSize: currentTool.fontSize,
-          width: DEFAULT_ANNOTATION_SETTINGS.textAnnotationWidth,
-          height: DEFAULT_ANNOTATION_SETTINGS.textAnnotationHeight,
-        } as TextAnnotation;
+        setNoteText('');
+        setNoteDraft({
+          kind: 'create',
+          annotation: {
+            ...baseAnnotation,
+            type: 'text',
+            position: startPoint,
+            content: '',
+            fontSize: currentTool.fontSize,
+            width: DEFAULT_ANNOTATION_SETTINGS.textAnnotationWidth,
+            height: DEFAULT_ANNOTATION_SETTINGS.textAnnotationHeight,
+          } as TextAnnotation,
+        });
         break;
       }
     }
@@ -298,8 +325,8 @@ export default function AnnotationLayer({
         onDoubleClick={(e) => {
           const hit = hitTest(canvasPoint(e));
           if (hit && hit.type === 'text') {
-            const next = window.prompt('Edit catatan:', hit.content);
-            if (next !== null) updateAnnotation(hit.id, { content: next } as Partial<Annotation>);
+            setNoteText(hit.content);
+            setNoteDraft({ kind: 'edit', id: hit.id });
           }
         }}
         style={{
@@ -308,8 +335,73 @@ export default function AnnotationLayer({
           left: 0,
         }}
       />
+      <Dialog
+        open={noteDraft !== null}
+        onClose={closeNote}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle>{noteDraft?.kind === 'edit' ? 'Edit catatan' : 'Catatan baru'}</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            fullWidth
+            multiline
+            minRows={3}
+            margin="dense"
+            label="Isi catatan"
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeNote}>Batal</Button>
+          <Button variant="contained" onClick={saveNote} disabled={!noteText.trim()}>
+            Simpan
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
+}
+
+/**
+ * Annotations are stored in unrotated page space (top-left origin).
+ * `rotation` is the effective rotation of the displayed page, and
+ * `dispW`/`dispH` are the displayed page size in PDF points.
+ */
+function displayToPage(x: number, y: number, rotation: number, dispW: number, dispH: number): Point {
+  switch (rotation) {
+    case 90:
+      return { x: y, y: dispW - x };
+    case 180:
+      return { x: dispW - x, y: dispH - y };
+    case 270:
+      return { x: dispH - y, y: x };
+    default:
+      return { x, y };
+  }
+}
+
+/** Canvas transform (in pixels) mapping unrotated page pixels to displayed pixels. */
+function pageToDisplayTransform(
+  rotation: number,
+  dispW: number,
+  dispH: number,
+  scale: number
+): [number, number, number, number, number, number] {
+  const w = dispW * scale;
+  const h = dispH * scale;
+  switch (rotation) {
+    case 90:
+      return [0, 1, -1, 0, w, 0];
+    case 180:
+      return [-1, 0, 0, -1, w, h];
+    case 270:
+      return [0, -1, 1, 0, 0, h];
+    default:
+      return [1, 0, 0, 1, 0, 0];
+  }
 }
 
 function normalizedRect(a: Point, b: Point): Rect {
