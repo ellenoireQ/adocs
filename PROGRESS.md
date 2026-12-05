@@ -181,7 +181,7 @@ Dokumen ini melacak progres pengembangan PaperMind secara bertahap berdasarkan r
 - [x] Insert halaman kosong (posisi ikut reorder/delete, dibuat saat export)
 - [x] Thumbnail asli dan drag reorder di Page Manager
 - [x] Icon editor memakai Lucide (`size 18`, `strokeWidth 1.75`); icon di luar editor belum dimigrasi
-- [x] Verifikasi browser: export halaman kosong (3 halaman, posisi dan ukuran benar) dan rotasi 90 (180/270 belum dites manual)
+- [x] Verifikasi browser: export halaman kosong (3 halaman, posisi dan ukuran benar) dan rotasi 90/180/270; thumbnail dan placeholder Page Manager tampil (drag reorder belum dites)
 
 ---
 
