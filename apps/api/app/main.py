@@ -1,18 +1,21 @@
+import logging
 import os
 import re
+import time
 from pathlib import PurePosixPath
 from typing import Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse, Response
+
+from app.observability import configure_logging, new_request_id, request_id_var
+from app.schemas import PDFInspectionResponse
 from app.services.pdf_worker import (
     PDFWorkerCrashedError,
     PDFWorkerTimeoutError,
     run_pdf_job,
 )
-
-from app.schemas import PDFInspectionResponse
 from app.services.pdf_compression import compress_pdf
 from app.services.pdf_image_move import list_page_images, move_page_image
 from app.services.pdf_merge_split import (
@@ -114,6 +117,34 @@ app.add_middleware(
     # Lets the browser read the server-chosen download filename.
     expose_headers=["Content-Disposition"],
 )
+
+configure_logging()
+request_log = logging.getLogger("papermind.request")
+
+
+@app.middleware("http")
+async def _log_requests(request: Request, call_next) -> Response:
+    request_id = new_request_id(request.headers.get("x-request-id"))
+    token = request_id_var.set(request_id)
+    started = time.perf_counter()
+    try:
+        try:
+            response = await call_next(request)
+        except Exception:
+            request_log.exception("method=%s path=%s status=500", request.method, request.url.path)
+            raise
+        duration_ms = round((time.perf_counter() - started) * 1000)
+        response.headers["X-Request-ID"] = request_id
+        request_log.info(
+            "method=%s path=%s status=%s duration_ms=%s",
+            request.method,
+            request.url.path,
+            response.status_code,
+            duration_ms,
+        )
+        return response
+    finally:
+        request_id_var.reset(token)
 
 
 @app.exception_handler(PDFWorkerTimeoutError)

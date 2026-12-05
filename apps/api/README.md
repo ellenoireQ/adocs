@@ -47,6 +47,16 @@ Every PDF job runs in a separate worker process. Configure its limits with:
   equivalent, so the cap is not enforced there.
 - `PDF_WORKER_CONCURRENCY` (default `2`): maximum jobs running at once per API process.
 
+## Logging
+
+Logs go to stderr. Each request gets an `X-Request-ID` response header: a well-formed incoming
+header is reused, otherwise an ID is generated. The same ID appears on the request log line and
+on the `pdf_job` line for that request, so one failed upload can be traced end to end. Each
+`pdf_job` line records `outcome` as `ok`, `timeout`, `crashed`, `rejected:<error>`, or `cancelled`.
+Logs never include uploaded file contents.
+
+- `LOG_LEVEL` (default `INFO`): standard Python log level.
+
 ## Tests
 
 ```powershell

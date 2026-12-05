@@ -5,14 +5,18 @@ the API process would let one job stall or exhaust memory for every tenant, so e
 runs in a fresh child process that is terminated when it exceeds its time limit.
 """
 
+import logging
 import multiprocessing as mp
 import os
 import threading
+import time
 from collections.abc import Callable
 from multiprocessing.connection import Connection
 from typing import Any
 
 from starlette.concurrency import run_in_threadpool
+
+logger = logging.getLogger("papermind.pdf_worker")
 
 try:  # POSIX only. Windows has no RLIMIT_AS, so the memory cap is skipped there.
     import resource
@@ -83,4 +87,28 @@ def _run_in_child(fn: Callable[..., Any], args: tuple[Any, ...]) -> Any:
 
 async def run_pdf_job(fn: Callable[..., Any], *args: Any) -> Any:
     """Run a PDF service function in an isolated worker and return its result."""
-    return await run_in_threadpool(_run_in_child, fn, args)
+    job = getattr(fn, "__name__", "pdf_job")
+    started = time.perf_counter()
+    outcome, level = "cancelled", logging.WARNING
+    try:
+        result = await run_in_threadpool(_run_in_child, fn, args)
+    except PDFWorkerTimeoutError:
+        outcome, level = "timeout", logging.WARNING
+        raise
+    except PDFWorkerCrashedError:
+        outcome, level = "crashed", logging.ERROR
+        raise
+    except Exception as exc:  # Invalid or unsupported PDFs are expected client errors.
+        outcome, level = f"rejected:{type(exc).__name__}", logging.INFO
+        raise
+    else:
+        outcome, level = "ok", logging.INFO
+        return result
+    finally:
+        logger.log(
+            level,
+            "pdf_job job=%s outcome=%s duration_ms=%s",
+            job,
+            outcome,
+            round((time.perf_counter() - started) * 1000),
+        )
