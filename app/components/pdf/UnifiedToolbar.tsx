@@ -33,6 +33,7 @@ import {
   PenLine,
   Pencil,
   RotateCcw,
+  Wrench,
   RotateCw,
   RotateCwSquare,
   Rows3,
@@ -61,6 +62,7 @@ import PDFSearchDialog from './PDFSearchDialog';
 import PageManagerDialog from './PageManagerDialog';
 import PDFToWordButton from './PDFToWordButton';
 import PDFOperationsDialog from './PDFOperationsDialog';
+import PDFToolsDialog from './PDFToolsDialog';
 
 const ICON_SIZE = 18;
 const ICON_STROKE = 1.75;
@@ -184,6 +186,7 @@ export default function UnifiedToolbar({
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [pageManagerOpen, setPageManagerOpen] = useState(false);
   const [pdfOperationsOpen, setPdfOperationsOpen] = useState(false);
+  const [pdfToolsOpen, setPdfToolsOpen] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
 
@@ -592,6 +595,12 @@ export default function UnifiedToolbar({
           </IconButton>
         </Tooltip>
 
+        <Tooltip title="PDF tools">
+          <IconButton size="small" onClick={() => setPdfToolsOpen(true)} aria-label="PDF tools">
+            <Wrench size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </Tooltip>
+
         <Tooltip title="Merge, split, or compress PDFs">
           <IconButton size="small" onClick={() => setPdfOperationsOpen(true)} aria-label="PDF operations">
             <MoreHorizontal size={ICON_SIZE} strokeWidth={ICON_STROKE} />
@@ -684,6 +693,11 @@ export default function UnifiedToolbar({
         }
         open={pdfOperationsOpen}
         onClose={() => setPdfOperationsOpen(false)}
+      />
+      <PDFToolsDialog
+        open={pdfToolsOpen}
+        onClose={() => setPdfToolsOpen(false)}
+        file={pdfDocument?.file ?? null}
       />
     </Box>
   );

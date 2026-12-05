@@ -38,17 +38,35 @@ function toErrorMessage(cause: unknown): string {
 
 // Tool definitions contain icon components, so they are resolved here on the client
 // instead of being passed from a server component.
-export default function ToolWorkspace({ slug }: { slug: string }) {
+// `embedded` hides the page-level back link (used inside the editor dialog).
+// `initialFile` pre-fills the file input, e.g. with the PDF open in the editor.
+export default function ToolWorkspace({
+  slug,
+  embedded = false,
+  initialFile = null,
+}: {
+  slug: string;
+  embedded?: boolean;
+  initialFile?: File | null;
+}) {
   const tool = getToolBySlug(slug);
   if (!tool) return null;
-  return <ToolWorkspaceContent tool={tool} />;
+  return <ToolWorkspaceContent tool={tool} embedded={embedded} initialFile={initialFile} />;
 }
 
-function ToolWorkspaceContent({ tool }: { tool: ToolDefinition }) {
+function ToolWorkspaceContent({
+  tool,
+  embedded,
+  initialFile,
+}: {
+  tool: ToolDefinition;
+  embedded: boolean;
+  initialFile: File | null;
+}) {
   const multiple = tool.runner.type === 'api' ? tool.runner.multiple : true;
   const accept = tool.runner.type === 'api' ? tool.runner.accept : 'application/pdf,.pdf';
 
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>(() => (initialFile ? [initialFile] : []));
   const [values, setValues] = useState<Record<string, string>>(() => initialValues(tool.fields));
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState('');
@@ -178,11 +196,13 @@ function ToolWorkspaceContent({ tool }: { tool: ToolDefinition }) {
   const Icon = tool.icon;
 
   return (
-    <Container maxWidth="sm" sx={{ py: 6 }}>
+    <Container maxWidth={embedded ? false : 'sm'} sx={{ py: embedded ? 0 : 6 }}>
       <Stack spacing={3}>
-        <Button component={Link} href="/workspace" startIcon={<ArrowLeft size={ICON_SIZE} strokeWidth={ICON_STROKE} />} sx={{ alignSelf: 'flex-start' }}>
-          Back to tools
-        </Button>
+        {!embedded && (
+          <Button component={Link} href="/workspace" startIcon={<ArrowLeft size={ICON_SIZE} strokeWidth={ICON_STROKE} />} sx={{ alignSelf: 'flex-start' }}>
+            Back to tools
+          </Button>
+        )}
 
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           <Icon size={28} strokeWidth={ICON_STROKE} aria-hidden="true" />
