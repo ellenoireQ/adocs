@@ -124,6 +124,9 @@ const en = {
   'tools.passwordShort': 'The password must be at least 4 characters.',
   'tools.fieldRequired': '{label} is required.',
   'tools.genericError': 'Something went wrong. Please try again.',
+  'notFound.title': 'Page not found',
+  'notFound.body': 'The page you are looking for does not exist or has moved.',
+  'notFound.goWorkspace': 'Go to workspace',
 };
 
 export type TranslationKey = keyof typeof en;
@@ -233,6 +236,9 @@ export const messages: Record<Locale, Record<TranslationKey, string>> = {
     'uploader.choose': 'Pilih PDF',
     'uploader.helper': 'File PDF · Maks. 25 MB',
     'tools.back': 'Kembali ke alat',
+    'notFound.title': 'Halaman tidak ditemukan',
+    'notFound.body': 'Halaman yang Anda cari tidak ada atau sudah dipindahkan.',
+    'notFound.goWorkspace': 'Buka workspace',
     'tools.addFiles': 'Tambah file',
     'tools.replaceFile': 'Ganti file',
     'tools.chooseFile': 'Pilih file',
