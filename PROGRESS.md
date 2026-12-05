@@ -171,6 +171,18 @@ Dokumen ini melacak progres pengembangan PaperMind secara bertahap berdasarkan r
 
 **Ready for Phase 5: Inspection Engine!**
 
+### 🔧 Editor Improvements (post Phase 4)
+- [x] Export membakar anotasi ke PDF via pdf-lib (`app/lib/annotation-export.ts`)
+- [x] Rotasi: `(rotasi asli + rotasi editor) % 360`, MediaBox dan Rotate eksplisit saat export
+- [x] Koordinat anotasi dihitung lewat rotasi (`screenToPDF`)
+- [x] Undo/redo anotasi (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z)
+- [x] Catatan teks memakai MUI Dialog (bukan `window.prompt`)
+- [x] Anotasi dibersihkan saat dokumen baru dimuat
+- [x] Insert halaman kosong (posisi ikut reorder/delete, dibuat saat export)
+- [x] Thumbnail asli dan drag reorder di Page Manager
+- [x] Icon editor memakai Lucide (`size 18`, `strokeWidth 1.75`); icon di luar editor belum dimigrasi
+- [ ] Verifikasi browser: export halaman kosong, rotasi 90/180/270
+
 ---
 
 ## Phase 5 - Inspection Engine ✅ (COMPLETE!)
