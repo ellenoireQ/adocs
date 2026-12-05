@@ -30,6 +30,7 @@ const EMPTY_EDIT_STATE: PDFEditState = {
   reorderedPages: [],
   insertedImages: [],
   insertedSignatures: [],
+  blankPages: [],
 };
 
 interface PDFEditorContextType {
@@ -48,6 +49,7 @@ interface PDFEditorContextType {
   // Insert operations
   insertImage: (insert: ImageInsert) => void;
   insertSignature: (insert: SignatureInsert) => void;
+  insertBlankPage: (afterPageId: number, size: { width: number; height: number }, totalPages: number) => void;
 
   // Export (burns annotations into the PDF)
   exportPDF: (originalPdfBytes: Uint8Array, annotations?: Annotation[]) => Promise<Uint8Array>;
@@ -65,9 +67,14 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
   const [pendingPlacement, setPendingPlacement] = useState<PendingPlacement | null>(null);
 
   // Edits belong to one document; reset when a new file is loaded.
-  useEffect(() => {
+  // Adjusting state during render (not in an effect) avoids a cascading render.
+  const [trackedDocument, setTrackedDocument] = useState(document);
+  if (document !== trackedDocument) {
+    setTrackedDocument(document);
     setEditState(EMPTY_EDIT_STATE);
     setPendingPlacement(null);
+  }
+  useEffect(() => {
     clearAnnotations();
   }, [document, clearAnnotations]);
 
@@ -79,13 +86,23 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
       editState.rotatedPages.size > 0 ||
       reordered ||
       editState.insertedImages.length > 0 ||
-      editState.insertedSignatures.length > 0
+      editState.insertedSignatures.length > 0 ||
+      editState.blankPages.length > 0
     );
   }, [editState]);
 
   // Delete page
   const deletePage = useCallback((pageNumber: number) => {
     setEditState((prev) => {
+      if (pageNumber < 0) {
+        // Blank pages are removed outright (they have no original to restore)
+        return {
+          ...prev,
+          blankPages: prev.blankPages.filter((b) => b.id !== pageNumber),
+          reorderedPages: prev.reorderedPages.filter((p) => p !== pageNumber),
+          operations: [...prev.operations, { type: 'delete', pageNumber }],
+        };
+      }
       const newDeleted = new Set(prev.deletedPages);
       newDeleted.add(pageNumber);
       return {
@@ -168,6 +185,28 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  // Insert a blank page right after the given page id (original or blank).
+  // Materialises the page order first so the position is well defined.
+  const insertBlankPage = useCallback(
+    (afterPageId: number, size: { width: number; height: number }, totalPages: number) => {
+      setEditState((prev) => {
+        const order = prev.reorderedPages.length > 0
+          ? [...prev.reorderedPages]
+          : Array.from({ length: totalPages }, (_, i) => i + 1);
+        const nextId = Math.min(0, ...prev.blankPages.map((b) => b.id)) - 1;
+        const afterIndex = order.indexOf(afterPageId);
+        order.splice(afterIndex + 1, 0, nextId);
+        return {
+          ...prev,
+          reorderedPages: order,
+          blankPages: [...prev.blankPages, { id: nextId, width: size.width, height: size.height }],
+          operations: [...prev.operations, { type: 'insert-blank', pageNumber: nextId }],
+        };
+      });
+    },
+    []
+  );
+
   // Export: draw annotations/inserts on original pages, set rotation, then
   // build the final document in the edited page order (deletions removed).
   const exportPDF = useCallback(
@@ -212,13 +251,23 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
       const baseOrder = editState.reorderedPages.length > 0
         ? editState.reorderedPages
         : srcPages.map((_, i) => i + 1);
-      const finalOrder = baseOrder.filter(
-        (p) => !editState.deletedPages.has(p) && p >= 1 && p <= srcPages.length,
+      const blankIds = new Map(editState.blankPages.map((b) => [b.id, b]));
+      const finalOrder = baseOrder.filter((p) =>
+        p < 0
+          ? blankIds.has(p)
+          : !editState.deletedPages.has(p) && p >= 1 && p <= srcPages.length,
       );
 
       const outDoc = await PDFDocument.create();
-      const copied = await outDoc.copyPages(srcDoc, finalOrder.map((p) => p - 1));
-      copied.forEach((p) => outDoc.addPage(p));
+      for (const id of finalOrder) {
+        if (id < 0) {
+          const blank = blankIds.get(id)!;
+          outDoc.addPage([blank.width, blank.height]);
+          continue;
+        }
+        const [copied] = await outDoc.copyPages(srcDoc, [id - 1]);
+        outDoc.addPage(copied);
+      }
 
       return outDoc.save();
     },
@@ -243,6 +292,7 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
       reorderPages,
       insertImage,
       insertSignature,
+      insertBlankPage,
       exportPDF,
       clearEdits,
     }),
@@ -256,6 +306,7 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
       reorderPages,
       insertImage,
       insertSignature,
+      insertBlankPage,
       exportPDF,
       clearEdits,
     ]

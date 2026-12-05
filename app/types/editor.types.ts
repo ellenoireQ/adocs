@@ -3,9 +3,9 @@
  */
 
 export interface PageOperation {
-  type: 'delete' | 'rotate' | 'move' | 'insert-image' | 'insert-signature';
+  type: 'delete' | 'rotate' | 'move' | 'insert-image' | 'insert-signature' | 'insert-blank';
   pageNumber: number;
-  data?: any;
+  data?: unknown;
 }
 
 export interface PageInfo {
@@ -47,6 +47,17 @@ export interface PDFEditState {
   reorderedPages: number[]; // new page order
   insertedImages: ImageInsert[];
   insertedSignatures: SignatureInsert[];
+  blankPages: BlankPage[];
+}
+
+/**
+ * A blank page inserted by the user. Its id is negative so it can never clash
+ * with an original page number; it lives in `reorderedPages` like any page.
+ */
+export interface BlankPage {
+  id: number; // negative
+  width: number; // PDF points
+  height: number; // PDF points
 }
 
 export const ROTATION_INCREMENT = 90;

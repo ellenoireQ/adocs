@@ -113,12 +113,26 @@ export default function PageManagerDialog({ open, onClose }: PageManagerDialogPr
                   transition: 'opacity 160ms ease, outline-color 160ms ease',
                 }}
               >
-                <PDFThumbnail
-                  document={document}
-                  pageNumber={pageNumber}
-                  isActive={false}
-                  onClick={() => {}}
-                />
+                {pageNumber < 0 ? (
+                  <Box
+                    aria-label="Blank page"
+                    sx={{
+                      width: '100%',
+                      aspectRatio: '1 / 1.414',
+                      bgcolor: '#fff',
+                      border: 1,
+                      borderColor: 'divider',
+                      borderRadius: 0.5,
+                    }}
+                  />
+                ) : (
+                  <PDFThumbnail
+                    document={document}
+                    pageNumber={pageNumber}
+                    isActive={false}
+                    onClick={() => {}}
+                  />
+                )}
 
                 <Box
                   sx={{
@@ -133,7 +147,7 @@ export default function PageManagerDialog({ open, onClose }: PageManagerDialogPr
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
                     <GripVertical size={16} strokeWidth={1.75} aria-hidden />
                     <Typography variant="caption" noWrap>
-                      {pageNumber}
+                      {pageNumber < 0 ? 'Blank' : pageNumber}
                       {rotation !== 0 && ` · ${rotation}°`}
                       {isDeleted && ' · removed'}
                     </Typography>

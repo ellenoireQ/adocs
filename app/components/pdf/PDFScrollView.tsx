@@ -103,6 +103,9 @@ export default function PDFScrollView({ scale, rotation }: PDFScrollViewProps) {
 
           const displayPageNumber = displayIndex + 1;
           const editorRotation = editState.rotatedPages.get(actualPageNumber) || 0;
+          const blank = actualPageNumber < 0
+            ? editState.blankPages.find((b) => b.id === actualPageNumber)
+            : undefined;
 
           return (
             <Box
@@ -134,13 +137,27 @@ export default function PDFScrollView({ scale, rotation }: PDFScrollViewProps) {
                 },
               }}
             >
-              <PDFPage
-                documentProxy={document.proxy}
-                pageNumber={actualPageNumber}
-                scale={scale}
-                rotation={rotation}
-                editorRotation={editorRotation}
-              />
+              {blank ? (
+                <Box
+                  aria-label="Blank page"
+                  sx={{
+                    width: blank.width * scale,
+                    height: blank.height * scale,
+                    maxWidth: '100%',
+                    bgcolor: '#fff',
+                    boxShadow: 1,
+                    borderRadius: 0.5,
+                  }}
+                />
+              ) : (
+                <PDFPage
+                  documentProxy={document.proxy}
+                  pageNumber={actualPageNumber}
+                  scale={scale}
+                  rotation={rotation}
+                  editorRotation={editorRotation}
+                />
+              )}
             </Box>
           );
         }}

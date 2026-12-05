@@ -19,6 +19,7 @@ import {
   Download,
   FileDown,
   Highlighter,
+  FilePlus,
   ImagePlus,
   Info,
   LayoutGrid,
@@ -46,6 +47,7 @@ import { useAnnotations } from '../../context/AnnotationContext';
 import { usePDFEditor } from '../../context/PDFEditorContext';
 import { dataUrlToBytes } from '../../lib/annotation-export';
 import { usePDF } from '../../context/PDFContext';
+import { useLivePageState } from '../../hooks/useLivePageState';
 import { AnnotationType, AnnotationColor, ANNOTATION_COLORS } from '../../types/annotation.types';
 import { PDFViewMode } from '../../hooks/usePDFViewMode';
 import { createPDFBlob } from '../../lib/pdf-tools';
@@ -157,7 +159,9 @@ export default function UnifiedToolbar({
     rotatePage,
     exportPDF,
     setPendingPlacement,
+    insertBlankPage,
   } = usePDFEditor();
+  const { visiblePageNumber } = useLivePageState();
 
   const [isExporting, setIsExporting] = useState(false);
   const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false);
@@ -212,6 +216,18 @@ export default function UnifiedToolbar({
     } else if (window.confirm(`Delete page ${currentPage}?`)) {
       deletePage(currentPage);
     }
+  };
+
+  // Insert a blank page after the page currently shown, sized like that page.
+  const handleInsertBlankPage = async () => {
+    if (!pdfDocument) return;
+    const page = await pdfDocument.proxy.getPage(visiblePageNumber);
+    const [x0, y0, x1, y1] = page.view;
+    insertBlankPage(
+      visiblePageNumber,
+      { width: x1 - x0, height: y1 - y0 },
+      pdfDocument.numPages,
+    );
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -443,6 +459,11 @@ export default function UnifiedToolbar({
           aria-label="Choose image to insert"
           onChange={handleImageUpload}
         />
+        <Tooltip title="Insert blank page">
+          <IconButton size="small" onClick={handleInsertBlankPage} aria-label="Insert blank page">
+            <FilePlus size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+          </IconButton>
+        </Tooltip>
         <Tooltip title="Insert image">
           <IconButton size="small" onClick={() => imageInputRef.current?.click()} aria-label="Insert image">
             <ImagePlus size={ICON_SIZE} strokeWidth={ICON_STROKE} />
