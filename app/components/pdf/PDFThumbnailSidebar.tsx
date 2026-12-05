@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, Drawer, IconButton, Divider, Typography } from '@mui/material';
+import { Box, Drawer, IconButton, Divider, Typography, alpha } from '@mui/material';
 import { usePDF } from '../../context/PDFContext';
 import { useLivePageState } from '../../hooks/useLivePageState';
 import VirtualizedThumbnailList from './VirtualizedThumbnailList';
@@ -72,6 +72,9 @@ export default function PDFThumbnailSidebar({ open, onClose, embedded = false }:
           width: DRAWER_WIDTH,
           boxSizing: 'border-box',
           position: 'relative', // Make it relative instead of fixed
+          bgcolor: (t) => alpha(t.palette.primary.main, t.palette.mode === 'dark' ? 0.14 : 0.07),
+          borderRight: 2,
+          borderColor: 'primary.main',
         },
       }}
     >

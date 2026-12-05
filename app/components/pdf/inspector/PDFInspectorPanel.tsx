@@ -9,6 +9,7 @@ import {
   Divider,
   Typography,
   Alert,
+  alpha,
   Button,
   CircularProgress,
 } from '@mui/material';
@@ -54,8 +55,9 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
           width: { xs: '100%', sm: 360 },
           boxSizing: 'border-box',
           borderLeft: 1,
-          borderColor: 'divider',
-          bgcolor: 'background.paper',
+          borderLeftWidth: 2,
+          bgcolor: (t) => alpha(t.palette.primary.main, t.palette.mode === 'dark' ? 0.14 : 0.07),
+          borderColor: 'primary.main',
         },
       }}
     >
