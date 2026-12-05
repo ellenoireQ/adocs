@@ -8,45 +8,49 @@ import { usePDF } from '../context/PDFContext';
 import RouteButton from './RouteButton';
 import { TOOLS } from '../lib/tool-catalog';
 import ThemeModeButton from './ThemeModeButton';
+import LanguageSwitcher from './LanguageSwitcher';
+import { useI18n } from '../lib/i18n/I18nProvider';
+import type { TranslationKey } from '../lib/i18n/messages';
 import { Newspaper as ArticleOutlined, ArrowRight as ArrowForward, LayoutDashboard as DashboardOutlined, FileText as DescriptionOutlined, FolderOpen as FolderOpenOutlined, ScanSearch as ManageSearchOutlined, PanelLeft } from 'lucide-react';
 
-const navigation = [
-  { title: 'Overview', href: '/workspace', icon: DashboardOutlined, selected: true },
-  { title: 'PDF editor', href: '/editor', icon: ArticleOutlined, selected: false },
-  { title: 'Inspect PDF', href: '/inspect', icon: ManageSearchOutlined, selected: false },
-  { title: 'Convert to Word', href: '/convert', icon: DescriptionOutlined, selected: false },
-];
-
-const tools = [
-  {
-    title: 'Inspect a PDF',
-    description: 'Review metadata, page dimensions, fonts, and document content.',
-    href: '/inspect',
-    icon: ManageSearchOutlined,
-  },
-  {
-    title: 'Convert PDF to Word',
-    description: 'Create an editable Word document from a PDF.',
-    href: '/convert',
-    icon: DescriptionOutlined,
-  },
-  ...TOOLS.map((tool) => ({
-    title: tool.title,
-    description: tool.description,
-    href: `/tools/${tool.slug}`,
-    icon: tool.icon,
-  })),
+const navigation: { titleKey: TranslationKey; href: string; icon: typeof DashboardOutlined; selected: boolean }[] = [
+  { titleKey: 'nav.overview', href: '/workspace', icon: DashboardOutlined, selected: true },
+  { titleKey: 'nav.pdfEditor', href: '/editor', icon: ArticleOutlined, selected: false },
+  { titleKey: 'nav.inspectPdf', href: '/inspect', icon: ManageSearchOutlined, selected: false },
+  { titleKey: 'nav.convertToWord', href: '/convert', icon: DescriptionOutlined, selected: false },
 ];
 
 export default function WorkspaceDashboard() {
   const { document } = usePDF();
+  const { t } = useI18n();
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
+
+  const tools = [
+    {
+      title: t('dashboard.inspectTitle'),
+      description: t('dashboard.inspectDescription'),
+      href: '/inspect',
+      icon: ManageSearchOutlined,
+    },
+    {
+      title: t('dashboard.convertTitle'),
+      description: t('dashboard.convertDescription'),
+      href: '/convert',
+      icon: DescriptionOutlined,
+    },
+    ...TOOLS.map((tool) => ({
+      title: t(`tool.${tool.slug}.title` as TranslationKey),
+      description: t(`tool.${tool.slug}.description` as TranslationKey),
+      href: `/tools/${tool.slug}`,
+      icon: tool.icon,
+    })),
+  ];
 
   return (
     <Box sx={{ minHeight: '100svh', display: 'flex', bgcolor: 'background.paper' }}>
       <Box
         component="aside"
-        aria-label="Workspace navigation"
+        aria-label={t('app.navLabel')}
         sx={{
           width: sidebarExpanded ? 248 : 72,
           flexShrink: 0,
@@ -74,7 +78,7 @@ export default function WorkspaceDashboard() {
         >
           <Link
             href="/workspace"
-            aria-label="PaperMind workspace"
+            aria-label={t('app.workspaceLabel')}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -87,7 +91,7 @@ export default function WorkspaceDashboard() {
             <DescriptionOutlined size={18} aria-hidden="true"  strokeWidth={1.75}/>
             {sidebarExpanded && (
               <Typography variant="body1" sx={{ fontWeight: 650 }}>
-                PaperMind
+                {t('app.name')}
               </Typography>
             )}
           </Link>
@@ -100,17 +104,19 @@ export default function WorkspaceDashboard() {
               color="text.secondary"
               sx={{ px: 1.25, letterSpacing: '0.08em', fontWeight: 600 }}
             >
-              WORKSPACE
+              {t('nav.workspace').toUpperCase()}
             </Typography>
           )}
           <Stack
             id="workspace-navigation"
             component="nav"
-            aria-label="Workspace"
+            aria-label={t('nav.workspace')}
             spacing={0.25}
             sx={{ mt: sidebarExpanded ? 1 : 0 }}
           >
-            {navigation.map(({ title, href, icon: Icon, selected }) => (
+            {navigation.map(({ titleKey, href, icon: Icon, selected }) => {
+              const title = t(titleKey);
+              return (
               <Tooltip key={href} title={sidebarExpanded ? '' : title} placement="right">
                 <Stack
                   component={Link}
@@ -141,7 +147,8 @@ export default function WorkspaceDashboard() {
                   )}
                 </Stack>
               </Tooltip>
-            ))}
+              );
+            })}
           </Stack>
         </Box>
 
@@ -161,10 +168,13 @@ export default function WorkspaceDashboard() {
           <ThemeModeButton />
           {sidebarExpanded && (
             <Typography variant="body2" color="text.secondary">
-              Appearance
+              {t('nav.appearance')}
             </Typography>
           )}
         </Stack>
+        <Box sx={{ px: sidebarExpanded ? 1.5 : 1, pb: 1.25, display: 'flex', justifyContent: sidebarExpanded ? 'flex-start' : 'center' }}>
+          <LanguageSwitcher />
+        </Box>
       </Box>
 
       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -174,11 +184,11 @@ export default function WorkspaceDashboard() {
         >
           <Container maxWidth="lg" sx={{ minHeight: 60, display: 'flex', alignItems: 'center' }}>
             <Stack direction="row" spacing={1} sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center' }}>
-              <Tooltip title={sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}>
+              <Tooltip title={sidebarExpanded ? t('nav.collapseSidebar') : t('nav.expandSidebar')}>
                 <IconButton
                   size="small"
                   onClick={() => setSidebarExpanded((expanded) => !expanded)}
-                  aria-label={sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+                  aria-label={sidebarExpanded ? t('nav.collapseSidebar') : t('nav.expandSidebar')}
                   aria-expanded={sidebarExpanded}
                   aria-controls="workspace-navigation"
                 >
@@ -186,19 +196,20 @@ export default function WorkspaceDashboard() {
                 </IconButton>
               </Tooltip>
               <Typography variant="body2" color="text.secondary">
-                Workspace / Overview
+                {t('nav.breadcrumb')}
               </Typography>
             </Stack>
             <Stack direction="row" spacing={1} sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
               <DescriptionOutlined size={18} aria-hidden="true"  strokeWidth={1.75}/>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                PaperMind
+                {t('app.name')}
               </Typography>
             </Stack>
             <Box sx={{ flexGrow: 1 }} />
-            <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+            <Stack direction="row" spacing={1} sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
+              <LanguageSwitcher />
               <ThemeModeButton />
-            </Box>
+            </Stack>
           </Container>
         </Box>
 
@@ -210,10 +221,10 @@ export default function WorkspaceDashboard() {
                 variant="h1"
                 sx={{ fontSize: { xs: '2rem', sm: '2.5rem' }, fontWeight: 700, letterSpacing: '-0.045em' }}
               >
-                Workspace
+                {t('dashboard.title')}
               </Typography>
               <Typography variant="body1" color="text.secondary" sx={{ mt: 1, fontWeight: 400 }}>
-                A focused place to read, inspect, and prepare your PDFs.
+                {t('dashboard.subtitle')}
               </Typography>
             </Box>
 
@@ -224,7 +235,7 @@ export default function WorkspaceDashboard() {
                 variant="subtitle2"
                 sx={{ mb: 1.5, fontWeight: 600 }}
               >
-                {document ? 'Currently open' : 'Get started'}
+                {document ? t('dashboard.currentlyOpen') : t('dashboard.getStarted')}
               </Typography>
               <Paper
                 variant="outlined"
@@ -256,16 +267,18 @@ export default function WorkspaceDashboard() {
                   </Box>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
-                      {document ? document.fileName : 'No document open'}
+                      {document ? document.fileName : t('dashboard.noDocument')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400 }}>
                       {document
-                        ? `${document.numPages} ${document.numPages === 1 ? 'page' : 'pages'}`
-                        : 'Choose a PDF from your device to start reading or annotating.'}
+                        ? document.numPages === 1
+                          ? t('dashboard.pageCountOne')
+                          : t('dashboard.pageCount', { count: document.numPages })
+                        : t('dashboard.chooseDocument')}
                     </Typography>
                   </Box>
                   <RouteButton href="/editor" size="small">
-                    {document ? 'Continue editing' : 'Open a PDF'}
+                    {document ? t('dashboard.continueEditing') : t('dashboard.openPdf')}
                   </RouteButton>
                 </Stack>
               </Paper>
@@ -273,7 +286,7 @@ export default function WorkspaceDashboard() {
 
             <Box component="section" aria-labelledby="tools-heading">
               <Typography id="tools-heading" component="h2" variant="subtitle2" sx={{ mb: 1.5, fontWeight: 600 }}>
-                Tools
+                {t('dashboard.tools')}
               </Typography>
               <Box
                 sx={{
