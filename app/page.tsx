@@ -1,11 +1,5 @@
 import Link from 'next/link';
-import {
-  ArticleOutlined,
-  BorderColorOutlined,
-  DescriptionOutlined,
-  ManageSearchOutlined,
-  SearchOutlined,
-} from '@mui/icons-material';
+
 import {
   Box,
   Container,
@@ -16,6 +10,7 @@ import {
 } from '@mui/material';
 import ThemeModeButton from './components/ThemeModeButton';
 import RouteButton from './components/RouteButton';
+import { Newspaper as ArticleOutlined, PenLine as BorderColorOutlined, FileText as DescriptionOutlined, ScanSearch as ManageSearchOutlined, Search as SearchOutlined } from 'lucide-react';
 
 export default function Home() {
   return (
@@ -37,7 +32,7 @@ export default function Home() {
               href="/"
               style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'inherit', textDecoration: 'none' }}
             >
-              <DescriptionOutlined sx={{ fontSize: 24 }} aria-hidden="true" />
+              <DescriptionOutlined size={24} aria-hidden="true" strokeWidth={1.75}/>
               <Typography variant="h6" color="text.primary">
                 PaperMind
               </Typography>
@@ -110,9 +105,9 @@ export default function Home() {
               sx={{ pt: 1, flexWrap: 'wrap' }}
             >
               {[
-                { label: 'Read', icon: <ArticleOutlined fontSize="small" /> },
-                { label: 'Annotate', icon: <BorderColorOutlined fontSize="small" /> },
-                { label: 'Inspect', icon: <ManageSearchOutlined fontSize="small" /> },
+                { label: 'Read', icon: <ArticleOutlined size={18}  strokeWidth={1.75}/> },
+                { label: 'Annotate', icon: <BorderColorOutlined size={18}  strokeWidth={1.75}/> },
+                { label: 'Inspect', icon: <ManageSearchOutlined size={18}  strokeWidth={1.75}/> },
               ].map(({ label, icon }) => (
                 <Stack key={label} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                   <Box sx={{ display: 'flex', color: 'text.secondary' }}>{icon}</Box>
@@ -149,7 +144,7 @@ export default function Home() {
               spacing={1}
               sx={{ height: 48, px: 2, borderBottom: 1, borderColor: 'divider', alignItems: 'center' }}
             >
-              <DescriptionOutlined sx={{ fontSize: 18, color: 'text.secondary' }} aria-hidden="true" />
+              <DescriptionOutlined size={18} aria-hidden="true" strokeWidth={1.75}/>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
                 PaperMind
               </Typography>

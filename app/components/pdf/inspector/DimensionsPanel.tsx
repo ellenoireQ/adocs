@@ -14,14 +14,9 @@ import {
   Alert,
   Chip,
 } from '@mui/material';
-import {
-  AspectRatio as AspectRatioIcon,
-  CropPortrait as PortraitIcon,
-  CropLandscape as LandscapeIcon,
-  CropSquare as SquareIcon,
-} from '@mui/icons-material';
 import { usePDF } from '@/app/context/PDFContext';
 import { usePDFInspector } from '@/app/context/PDFInspectorContext';
+import { Ratio as AspectRatioIcon, RectangleVertical as PortraitIcon, RectangleHorizontal as LandscapeIcon, Square as SquareIcon } from 'lucide-react';
 
 export default function DimensionsPanel() {
   const { document, currentPage } = usePDF();
@@ -95,13 +90,13 @@ export default function DimensionsPanel() {
   const getOrientationIcon = (orientation: string) => {
     switch (orientation) {
       case 'portrait':
-        return <PortraitIcon fontSize="small" />;
+        return <PortraitIcon size={18}  strokeWidth={1.75}/>;
       case 'landscape':
-        return <LandscapeIcon fontSize="small" />;
+        return <LandscapeIcon size={18}  strokeWidth={1.75}/>;
       case 'square':
-        return <SquareIcon fontSize="small" />;
+        return <SquareIcon size={18}  strokeWidth={1.75}/>;
       default:
-        return <AspectRatioIcon fontSize="small" />;
+        return <AspectRatioIcon size={18}  strokeWidth={1.75}/>;
     }
   };
 
@@ -112,7 +107,7 @@ export default function DimensionsPanel() {
   return (
     <Box sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        <AspectRatioIcon color="primary" />
+        <AspectRatioIcon  size={18} strokeWidth={1.75}/>
         <Typography variant="h6">Page Dimensions</Typography>
       </Box>
 
@@ -128,7 +123,7 @@ export default function DimensionsPanel() {
               <Chip 
                 label={activePageDimensions.orientation.toUpperCase()}
                 size="small" 
-                color="primary"
+               
               />
               {activePageDimensions.rotation !== 0 && (
                 <Chip 

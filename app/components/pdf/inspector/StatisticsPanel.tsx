@@ -11,16 +11,9 @@ import {
   Button,
   Divider,
 } from '@mui/material';
-import {
-  BarChart as BarChartIcon,
-  Refresh as RefreshIcon,
-  Description as DescriptionIcon,
-  TextFields as TextFieldsIcon,
-  Image as ImageIcon,
-  AspectRatio as AspectRatioIcon,
-} from '@mui/icons-material';
 import { usePDF } from '@/app/context/PDFContext';
 import { usePDFInspector } from '@/app/context/PDFInspectorContext';
+import { ChartColumn as BarChartIcon, RefreshCw as RefreshIcon, FileText as DescriptionIcon, Type as TextFieldsIcon, Image as ImageIcon, Ratio as AspectRatioIcon } from 'lucide-react';
 
 interface StatCardProps {
   icon: React.ReactNode;
@@ -140,12 +133,12 @@ export default function StatisticsPanel() {
     <Box sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <BarChartIcon color="primary" />
+          <BarChartIcon  size={18} strokeWidth={1.75}/>
           <Typography variant="h6">Document Statistics</Typography>
         </Box>
         <Button
           size="small"
-          startIcon={<RefreshIcon />}
+          startIcon={<RefreshIcon  size={18} strokeWidth={1.75}/>}
           onClick={handleRefresh}
           disabled={isLoading}
         >
@@ -155,21 +148,21 @@ export default function StatisticsPanel() {
 
       {/* Page Statistics */}
       <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <DescriptionIcon fontSize="small" />
+        <DescriptionIcon size={18}  strokeWidth={1.75}/>
         Page Statistics
       </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid size={6}>
           <StatCard
-            icon={<DescriptionIcon />}
+            icon={<DescriptionIcon  size={18} strokeWidth={1.75}/>}
             title="Total Pages"
             value={statistics.totalPages}
-            color="primary"
+           
           />
         </Grid>
         <Grid size={6}>
           <StatCard
-            icon={<AspectRatioIcon />}
+            icon={<AspectRatioIcon  size={18} strokeWidth={1.75}/>}
             title="Avg Page Size"
             value={`${statistics.averagePageSize.width.toFixed(0)} × ${statistics.averagePageSize.height.toFixed(0)}`}
             subtitle="points (width × height)"
@@ -182,13 +175,13 @@ export default function StatisticsPanel() {
 
       {/* Text Statistics */}
       <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <TextFieldsIcon fontSize="small" />
+        <TextFieldsIcon size={18}  strokeWidth={1.75}/>
         Text Statistics
       </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid size={6}>
           <StatCard
-            icon={<TextFieldsIcon />}
+            icon={<TextFieldsIcon  size={18} strokeWidth={1.75}/>}
             title="Total Characters"
             value={formatNumber(statistics.totalCharacters)}
             color="success"
@@ -196,7 +189,7 @@ export default function StatisticsPanel() {
         </Grid>
         <Grid size={6}>
           <StatCard
-            icon={<TextFieldsIcon />}
+            icon={<TextFieldsIcon  size={18} strokeWidth={1.75}/>}
             title="Total Words"
             value={formatNumber(statistics.totalWords)}
             color="success"
@@ -204,7 +197,7 @@ export default function StatisticsPanel() {
         </Grid>
         <Grid size={6}>
           <StatCard
-            icon={<TextFieldsIcon />}
+            icon={<TextFieldsIcon  size={18} strokeWidth={1.75}/>}
             title="Total Lines"
             value={formatNumber(statistics.totalLines)}
             color="success"
@@ -212,7 +205,7 @@ export default function StatisticsPanel() {
         </Grid>
         <Grid size={6}>
           <StatCard
-            icon={<TextFieldsIcon />}
+            icon={<TextFieldsIcon  size={18} strokeWidth={1.75}/>}
             title="Avg Words/Page"
             value={statistics.averageWordsPerPage.toFixed(1)}
             color="success"
@@ -224,13 +217,13 @@ export default function StatisticsPanel() {
 
       {/* Font Statistics */}
       <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <TextFieldsIcon fontSize="small" />
+        <TextFieldsIcon size={18}  strokeWidth={1.75}/>
         Font Statistics
       </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid size={6}>
           <StatCard
-            icon={<TextFieldsIcon />}
+            icon={<TextFieldsIcon  size={18} strokeWidth={1.75}/>}
             title="Unique Fonts"
             value={statistics.uniqueFonts}
             color="warning"
@@ -238,7 +231,7 @@ export default function StatisticsPanel() {
         </Grid>
         <Grid size={6}>
           <StatCard
-            icon={<TextFieldsIcon />}
+            icon={<TextFieldsIcon  size={18} strokeWidth={1.75}/>}
             title="Embedded Fonts"
             value={statistics.embeddedFonts}
             color="warning"
@@ -250,13 +243,13 @@ export default function StatisticsPanel() {
 
       {/* Image Statistics */}
       <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <ImageIcon fontSize="small" />
+        <ImageIcon size={18}  strokeWidth={1.75}/>
         Image Statistics
       </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid size={6}>
           <StatCard
-            icon={<ImageIcon />}
+            icon={<ImageIcon  size={18} strokeWidth={1.75}/>}
             title="Total Images"
             value={statistics.totalImages}
             color="error"
@@ -264,7 +257,7 @@ export default function StatisticsPanel() {
         </Grid>
         <Grid size={6}>
           <StatCard
-            icon={<ImageIcon />}
+            icon={<ImageIcon  size={18} strokeWidth={1.75}/>}
             title="Total Image Size"
             value={statistics.totalImageSize === 0 ? 'Unknown' : `${(statistics.totalImageSize / 1024).toFixed(2)} KB`}
             color="error"
@@ -281,7 +274,7 @@ export default function StatisticsPanel() {
       <Grid container spacing={2}>
         <Grid size={4}>
           <StatCard
-            icon={<DescriptionIcon fontSize="small" />}
+            icon={<DescriptionIcon size={18}  strokeWidth={1.75}/>}
             title="Annotations"
             value={statistics.totalAnnotations}
             color="secondary"
@@ -289,7 +282,7 @@ export default function StatisticsPanel() {
         </Grid>
         <Grid size={4}>
           <StatCard
-            icon={<DescriptionIcon fontSize="small" />}
+            icon={<DescriptionIcon size={18}  strokeWidth={1.75}/>}
             title="Links"
             value={statistics.totalLinks}
             color="secondary"
@@ -297,7 +290,7 @@ export default function StatisticsPanel() {
         </Grid>
         <Grid size={4}>
           <StatCard
-            icon={<DescriptionIcon fontSize="small" />}
+            icon={<DescriptionIcon size={18}  strokeWidth={1.75}/>}
             title="Form Fields"
             value={statistics.totalFormFields}
             color="secondary"

@@ -16,7 +16,7 @@ import {
   Paper,
   Chip,
 } from '@mui/material';
-import { Close as CloseIcon } from '@mui/icons-material';
+import { X as CloseIcon } from 'lucide-react';
 
 interface KeyboardShortcutsDialogProps {
   open: boolean;
@@ -82,7 +82,7 @@ export default function KeyboardShortcutsDialog({ open, onClose }: KeyboardShort
           Keyboard Shortcuts
         </Typography>
         <IconButton onClick={onClose} size="small">
-          <CloseIcon />
+          <CloseIcon  size={18} strokeWidth={1.75}/>
         </IconButton>
       </DialogTitle>
 

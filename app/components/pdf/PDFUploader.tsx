@@ -2,13 +2,8 @@
 
 import { useRef, useState } from 'react';
 import { Box, Button, Typography, Paper, Stack } from '@mui/material';
-import {
-  ArticleOutlined,
-  BorderColorOutlined,
-  ManageSearch,
-  UploadFile,
-} from '@mui/icons-material';
-import { FileText } from 'lucide-react';
+import { Newspaper as ArticleOutlined, PenLine as BorderColorOutlined, ScanSearch as ManageSearch, FileUp as UploadFile, FileText } from 'lucide-react';
+
 
 interface PDFUploaderProps {
   onFileSelect: (file: File) => void;
@@ -58,9 +53,9 @@ export default function PDFUploader({
   };
 
   const features = [
-    { label: 'Read', icon: <ArticleOutlined fontSize="small" /> },
-    { label: 'Annotate', icon: <BorderColorOutlined fontSize="small" /> },
-    { label: 'Inspect', icon: <ManageSearch fontSize="small" /> },
+    { label: 'Read', icon: <ArticleOutlined size={18}  strokeWidth={1.75}/> },
+    { label: 'Annotate', icon: <BorderColorOutlined size={18}  strokeWidth={1.75}/> },
+    { label: 'Inspect', icon: <ManageSearch size={18}  strokeWidth={1.75}/> },
   ];
 
   return (
@@ -202,7 +197,7 @@ export default function PDFUploader({
 
             <Button
               variant="contained"
-              startIcon={<UploadFile />}
+              startIcon={<UploadFile  size={18} strokeWidth={1.75}/>}
               disabled={isLoading}
               onClick={handleClick}
               sx={{ minWidth: 156, minHeight: 42, mt: 0.5 }}

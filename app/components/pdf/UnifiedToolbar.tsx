@@ -443,7 +443,7 @@ export default function UnifiedToolbar({
           <IconButton size="small" onClick={() => rotatePage(currentPage, 90)} aria-label="Rotate page right">
             <Badge
               badgeContent={pageRotation > 0 ? `${pageRotation}°` : null}
-              color="primary"
+             
               sx={{ '& .MuiBadge-badge': { fontSize: 9, height: 14, minWidth: 14, top: 2, right: -2 } }}
             >
               <RotateCw size={ICON_SIZE} strokeWidth={ICON_STROKE} />

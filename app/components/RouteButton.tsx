@@ -2,8 +2,9 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowForward } from '@mui/icons-material';
+
 import Button from '@mui/material/Button';
+import { ArrowRight as ArrowForward } from 'lucide-react';
 
 interface RouteButtonProps {
   href: string;
@@ -18,7 +19,7 @@ export default function RouteButton({ href, children, size = 'medium' }: RouteBu
       href={href}
       variant="contained"
       size={size}
-      endIcon={<ArrowForward />}
+      endIcon={<ArrowForward  size={18} strokeWidth={1.75}/>}
     >
       {children}
     </Button>

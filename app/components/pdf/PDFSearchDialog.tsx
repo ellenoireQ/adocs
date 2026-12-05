@@ -15,14 +15,9 @@ import {
   CircularProgress,
   InputAdornment,
 } from '@mui/material';
-import {
-  Close as CloseIcon,
-  Search as SearchIcon,
-  NavigateBefore,
-  NavigateNext,
-} from '@mui/icons-material';
 import { usePDF } from '../../context/PDFContext';
 import { usePDFSearch } from '../../hooks/usePDFSearch';
+import { X as CloseIcon, Search as SearchIcon, ChevronLeft as NavigateBefore, ChevronRight as NavigateNext } from 'lucide-react';
 
 interface PDFSearchDialogProps {
   open: boolean;
@@ -107,7 +102,7 @@ export default function PDFSearchDialog({ open, onClose }: PDFSearchDialogProps)
           Search Document
         </Typography>
         <IconButton onClick={onClose} size="small">
-          <CloseIcon />
+          <CloseIcon  size={18} strokeWidth={1.75}/>
         </IconButton>
       </DialogTitle>
 
@@ -127,7 +122,7 @@ export default function PDFSearchDialog({ open, onClose }: PDFSearchDialogProps)
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
-                      <SearchIcon fontSize="small" />
+                      <SearchIcon size={18}  strokeWidth={1.75}/>
                     </InputAdornment>
                   ),
                 },
@@ -136,9 +131,9 @@ export default function PDFSearchDialog({ open, onClose }: PDFSearchDialogProps)
             <IconButton
               onClick={handleSearch}
               disabled={!inputValue.trim() || isSearching}
-              color="primary"
+             
             >
-              {isSearching ? <CircularProgress size={24} /> : <SearchIcon />}
+              {isSearching ? <CircularProgress size={24} /> : <SearchIcon  size={18} strokeWidth={1.75}/>}
             </IconButton>
           </Box>
 
@@ -156,14 +151,14 @@ export default function PDFSearchDialog({ open, onClose }: PDFSearchDialogProps)
                     onClick={handlePreviousMatch}
                     disabled={!hasMatches}
                   >
-                    <NavigateBefore />
+                    <NavigateBefore  size={18} strokeWidth={1.75}/>
                   </IconButton>
                   <IconButton
                     size="small"
                     onClick={handleNextMatch}
                     disabled={!hasMatches}
                   >
-                    <NavigateNext />
+                    <NavigateNext  size={18} strokeWidth={1.75}/>
                   </IconButton>
                 </>
               ) : !isSearching ? (

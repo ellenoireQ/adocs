@@ -15,14 +15,9 @@ import {
   Chip,
   Button,
 } from '@mui/material';
-import {
-  TextFields as TextFieldsIcon,
-  CheckCircle as CheckCircleIcon,
-  Cancel as CancelIcon,
-  Refresh as RefreshIcon,
-} from '@mui/icons-material';
 import { usePDF } from '@/app/context/PDFContext';
 import { usePDFInspector } from '@/app/context/PDFInspectorContext';
+import { Type as TextFieldsIcon, CircleCheck as CheckCircleIcon, CircleX as CancelIcon, RefreshCw as RefreshIcon } from 'lucide-react';
 
 export default function FontsPanel() {
   const { document } = usePDF();
@@ -78,12 +73,12 @@ export default function FontsPanel() {
     <Box sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <TextFieldsIcon color="primary" />
+          <TextFieldsIcon  size={18} strokeWidth={1.75}/>
           <Typography variant="h6">Fonts</Typography>
         </Box>
         <Button
           size="small"
-          startIcon={<RefreshIcon />}
+          startIcon={<RefreshIcon  size={18} strokeWidth={1.75}/>}
           onClick={handleRefresh}
           disabled={isLoading}
         >
@@ -145,7 +140,7 @@ export default function FontsPanel() {
                   <TableCell>
                     <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                       <Chip
-                        icon={font.isEmbedded ? <CheckCircleIcon /> : <CancelIcon />}
+                        icon={font.isEmbedded ? <CheckCircleIcon  size={18} strokeWidth={1.75}/> : <CancelIcon  size={18} strokeWidth={1.75}/>}
                         label="Embedded"
                         size="small"
                         color={font.isEmbedded ? 'success' : 'default'}

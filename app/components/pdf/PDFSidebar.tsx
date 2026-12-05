@@ -8,13 +8,9 @@ import {
   Tabs,
   Tab,
 } from '@mui/material';
-import {
-  Close as CloseIcon,
-  GridView,
-  FormatListBulleted,
-} from '@mui/icons-material';
 import PDFThumbnailSidebar from './PDFThumbnailSidebar';
 import PDFOutlinePanel from './PDFOutlinePanel';
+import { X as CloseIcon, LayoutGrid as GridView, List as FormatListBulleted } from 'lucide-react';
 
 interface PDFSidebarProps {
   open: boolean;
@@ -60,21 +56,21 @@ export default function PDFSidebar({ open, onClose }: PDFSidebarProps) {
         >
           <Tab
             value="thumbnails"
-            icon={<GridView fontSize="small" />}
+            icon={<GridView size={18}  strokeWidth={1.75}/>}
             iconPosition="start"
             label="Pages"
             sx={{ minHeight: 48, textTransform: 'none' }}
           />
           <Tab
             value="outline"
-            icon={<FormatListBulleted fontSize="small" />}
+            icon={<FormatListBulleted size={18}  strokeWidth={1.75}/>}
             iconPosition="start"
             label="Outline"
             sx={{ minHeight: 48, textTransform: 'none' }}
           />
         </Tabs>
         <IconButton size="small" onClick={onClose} aria-label="Close page navigation">
-          <CloseIcon fontSize="small" />
+          <CloseIcon size={18}  strokeWidth={1.75}/>
         </IconButton>
       </Box>
       

@@ -10,10 +10,11 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { DescriptionOutlined } from '@mui/icons-material';
+
 import { usePDF } from '../context/PDFContext';
 import PDFToWordButton from './pdf/PDFToWordButton';
 import PDFUploader from './pdf/PDFUploader';
+import { FileText as DescriptionOutlined } from 'lucide-react';
 
 export default function PDFConvertWorkspace() {
   const { document, isLoading, loadDocument, closeDocument } = usePDF();
@@ -89,7 +90,7 @@ export default function PDFConvertWorkspace() {
               color: 'text.primary',
             }}
           >
-            <DescriptionOutlined />
+            <DescriptionOutlined  size={18} strokeWidth={1.75}/>
           </Box>
           <Box>
             <Typography component="h1" variant="h4" sx={{ mb: 1 }}>

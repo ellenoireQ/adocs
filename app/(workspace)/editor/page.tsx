@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowBack } from '@mui/icons-material';
+
 import { Box, Stack, Typography } from '@mui/material';
-import { FileText } from 'lucide-react';
 import PDFWorkspace from '../../components/PDFWorkspace';
 import ThemeModeButton from '../../components/ThemeModeButton';
+import { ArrowLeft as ArrowBack, FileText } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'PDF editor | PaperMind',
@@ -27,7 +27,7 @@ export default function EditorPage() {
             href="/workspace"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}
           >
-            <ArrowBack fontSize="small" aria-hidden="true" />
+            <ArrowBack size={18} aria-hidden="true"  strokeWidth={1.75}/>
             <FileText size={17} strokeWidth={1.8} aria-hidden="true" />
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
               Workspace

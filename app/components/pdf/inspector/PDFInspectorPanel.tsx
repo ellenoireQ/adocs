@@ -14,15 +14,6 @@ import {
   Button,
   CircularProgress,
 } from '@mui/material';
-import {
-  Close as CloseIcon,
-  Description as MetadataIcon,
-  AspectRatio as DimensionsIcon,
-  TextFields as FontsIcon,
-  Image as ImageIcon,
-  TextSnippet as TextIcon,
-  BarChart as StatsIcon,
-} from '@mui/icons-material';
 
 import MetadataPanel from './MetadataPanel';
 import DimensionsPanel from './DimensionsPanel';
@@ -32,6 +23,7 @@ import TextPanel from './TextPanel';
 import StatisticsPanel from './StatisticsPanel';
 import { usePDF } from '@/app/context/PDFContext';
 import { usePDFInspector } from '@/app/context/PDFInspectorContext';
+import { X as CloseIcon, FileText as MetadataIcon, Ratio as DimensionsIcon, Type as FontsIcon, Image as ImageIcon, FileText as TextIcon, ChartColumn as StatsIcon } from 'lucide-react';
 
 interface PDFInspectorPanelProps {
   open: boolean;
@@ -116,7 +108,7 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
         </Typography>
         <Tooltip title="Close Inspector">
           <IconButton onClick={onClose} size="small" aria-label="Close inspector">
-            <CloseIcon />
+            <CloseIcon  size={18} strokeWidth={1.75}/>
           </IconButton>
         </Tooltip>
       </Box>
@@ -130,32 +122,32 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
           sx={{ minHeight: 44, '& .MuiTab-root': { minWidth: 44, minHeight: 44, px: 1 } }}
         >
           <Tab
-            icon={<Tooltip title="Metadata"><MetadataIcon fontSize="small" /></Tooltip>}
+            icon={<Tooltip title="Metadata"><MetadataIcon size={18}  strokeWidth={1.75}/></Tooltip>}
             value="metadata"
             aria-label="Metadata"
           />
           <Tab
-            icon={<Tooltip title="Dimensions"><DimensionsIcon fontSize="small" /></Tooltip>}
+            icon={<Tooltip title="Dimensions"><DimensionsIcon size={18}  strokeWidth={1.75}/></Tooltip>}
             value="dimensions"
             aria-label="Dimensions"
           />
           <Tab
-            icon={<Tooltip title="Fonts"><FontsIcon fontSize="small" /></Tooltip>}
+            icon={<Tooltip title="Fonts"><FontsIcon size={18}  strokeWidth={1.75}/></Tooltip>}
             value="fonts"
             aria-label="Fonts"
           />
           <Tab
-            icon={<Tooltip title="Images"><ImageIcon fontSize="small" /></Tooltip>}
+            icon={<Tooltip title="Images"><ImageIcon size={18}  strokeWidth={1.75}/></Tooltip>}
             value="images"
             aria-label="Images"
           />
           <Tab
-            icon={<Tooltip title="Text"><TextIcon fontSize="small" /></Tooltip>}
+            icon={<Tooltip title="Text"><TextIcon size={18}  strokeWidth={1.75}/></Tooltip>}
             value="text"
             aria-label="Text"
           />
           <Tab
-            icon={<Tooltip title="Statistics"><StatsIcon fontSize="small" /></Tooltip>}
+            icon={<Tooltip title="Statistics"><StatsIcon size={18}  strokeWidth={1.75}/></Tooltip>}
             value="statistics"
             aria-label="Statistics"
           />

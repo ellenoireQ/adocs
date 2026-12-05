@@ -17,12 +17,9 @@ import {
   TextField,
   MenuItem,
 } from '@mui/material';
-import {
-  Image as ImageIcon,
-  Refresh as RefreshIcon,
-} from '@mui/icons-material';
 import { usePDF } from '@/app/context/PDFContext';
 import { usePDFInspector } from '@/app/context/PDFInspectorContext';
+import { Image as ImageIcon, RefreshCw as RefreshIcon } from 'lucide-react';
 
 export default function ImagesPanel() {
   const { document, currentPage } = usePDF();
@@ -59,7 +56,7 @@ export default function ImagesPanel() {
     <Box sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <ImageIcon color="primary" />
+          <ImageIcon  size={18} strokeWidth={1.75}/>
           <Typography variant="h6">Images</Typography>
         </Box>
       </Box>
@@ -87,7 +84,7 @@ export default function ImagesPanel() {
           <Button
             variant="contained"
             size="small"
-            startIcon={<RefreshIcon />}
+            startIcon={<RefreshIcon  size={18} strokeWidth={1.75}/>}
             onClick={handleExtract}
             disabled={isLoading}
           >

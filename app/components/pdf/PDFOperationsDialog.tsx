@@ -2,13 +2,6 @@
 
 import { useState } from 'react';
 import {
-  ArrowDownward,
-  ArrowUpward,
-  Close,
-  DownloadOutlined,
-  UploadFile,
-} from '@mui/icons-material';
-import {
   Alert,
   Box,
   Button,
@@ -41,6 +34,7 @@ import {
   mergePDFs,
   splitPDF,
 } from '../../lib/pdf-tools';
+import { ArrowDown as ArrowDownward, ArrowUp as ArrowUpward, X as Close, Download as DownloadOutlined, FileUp as UploadFile } from 'lucide-react';
 
 type PDFOperation = 'merge' | 'split' | 'compress';
 
@@ -259,7 +253,7 @@ export default function PDFOperationsDialog({
           disabled={isProcessing}
           size="small"
         >
-          <Close fontSize="small" />
+          <Close size={18}  strokeWidth={1.75}/>
         </IconButton>
       </DialogTitle>
 
@@ -305,7 +299,7 @@ export default function PDFOperationsDialog({
               <Button
                 component="label"
                 variant="outlined"
-                startIcon={<UploadFile />}
+                startIcon={<UploadFile  size={18} strokeWidth={1.75}/>}
                 disabled={isProcessing}
                 sx={{ alignSelf: 'flex-start', minHeight: 40 }}
               >
@@ -342,7 +336,7 @@ export default function PDFOperationsDialog({
                         disabled={index === 0 || isProcessing}
                         onClick={() => moveFile(index, -1)}
                       >
-                        <ArrowUpward fontSize="small" />
+                        <ArrowUpward size={18}  strokeWidth={1.75}/>
                       </IconButton>
                     </span>
                   </Tooltip>
@@ -354,7 +348,7 @@ export default function PDFOperationsDialog({
                         disabled={index === additionalFiles.length - 1 || isProcessing}
                         onClick={() => moveFile(index, 1)}
                       >
-                        <ArrowDownward fontSize="small" />
+                        <ArrowDownward size={18}  strokeWidth={1.75}/>
                       </IconButton>
                     </span>
                   </Tooltip>
@@ -512,7 +506,7 @@ export default function PDFOperationsDialog({
                     <Button
                       variant="outlined"
                       size="small"
-                      startIcon={<DownloadOutlined />}
+                      startIcon={<DownloadOutlined  size={18} strokeWidth={1.75}/>}
                       onClick={() => downloadResult(result)}
                       sx={{ flexShrink: 0, minHeight: 40 }}
                     >

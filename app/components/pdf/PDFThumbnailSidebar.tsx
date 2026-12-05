@@ -1,10 +1,10 @@
 'use client';
 
 import { Box, Drawer, IconButton, Divider, Typography } from '@mui/material';
-import { Close as CloseIcon } from '@mui/icons-material';
 import { usePDF } from '../../context/PDFContext';
 import { useLivePageState } from '../../hooks/useLivePageState';
 import VirtualizedThumbnailList from './VirtualizedThumbnailList';
+import { X as CloseIcon } from 'lucide-react';
 
 interface PDFThumbnailSidebarProps {
   open: boolean;
@@ -37,7 +37,7 @@ export default function PDFThumbnailSidebar({ open, onClose, embedded = false }:
         </Typography>
         {!embedded && (
           <IconButton size="small" onClick={onClose}>
-            <CloseIcon fontSize="small" />
+            <CloseIcon size={18}  strokeWidth={1.75}/>
           </IconButton>
         )}
       </Box>

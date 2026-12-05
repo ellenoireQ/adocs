@@ -8,12 +8,8 @@ import {
   Box,
   CircularProgress,
 } from '@mui/material';
-import {
-  ExpandLess,
-  ExpandMore,
-  ChevronRight,
-} from '@mui/icons-material';
 import type { PDFOutlineNode } from '../../types/pdf.types';
+import { ChevronUp as ExpandLess, ChevronDown as ExpandMore, ChevronRight } from 'lucide-react';
 
 interface PDFOutlineItemProps {
   node: PDFOutlineNode;
@@ -57,9 +53,9 @@ export default function PDFOutlineItem({ node, level, onNavigate }: PDFOutlineIt
       >
         <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', gap: 0.5 }}>
           {hasChildren ? (
-            isOpen ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />
+            isOpen ? <ExpandLess size={18}  strokeWidth={1.75}/> : <ExpandMore size={18}  strokeWidth={1.75}/>
           ) : (
-            <ChevronRight fontSize="small" sx={{ opacity: 0.3 }} />
+            <ChevronRight size={18} style={{ opacity: 0.3 }} strokeWidth={1.75}/>
           )}
           
           <ListItemText

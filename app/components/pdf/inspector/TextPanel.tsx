@@ -15,11 +15,9 @@ import {
   TextField,
   Chip,
 } from '@mui/material';
-import {
-  TextFields as TextFieldsIcon,
-} from '@mui/icons-material';
 import { usePDF } from '@/app/context/PDFContext';
 import { usePDFInspector } from '@/app/context/PDFInspectorContext';
+import { Type as TextFieldsIcon } from 'lucide-react';
 
 export default function TextPanel() {
   const { document, currentPage } = usePDF();
@@ -70,7 +68,7 @@ export default function TextPanel() {
   return (
     <Box sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        <TextFieldsIcon color="primary" />
+        <TextFieldsIcon  size={18} strokeWidth={1.75}/>
         <Typography variant="h6">Text Content & Coordinates</Typography>
       </Box>
 

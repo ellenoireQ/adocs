@@ -2,19 +2,12 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import {
-  ArticleOutlined,
-  ArrowForward,
-  DashboardOutlined,
-  DescriptionOutlined,
-  FolderOpenOutlined,
-  ManageSearchOutlined,
-} from '@mui/icons-material';
+
 import { Box, Container, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
-import { PanelLeft } from 'lucide-react';
 import { usePDF } from '../context/PDFContext';
 import RouteButton from './RouteButton';
 import ThemeModeButton from './ThemeModeButton';
+import { Newspaper as ArticleOutlined, ArrowRight as ArrowForward, LayoutDashboard as DashboardOutlined, FileText as DescriptionOutlined, FolderOpen as FolderOpenOutlined, ScanSearch as ManageSearchOutlined, PanelLeft } from 'lucide-react';
 
 const navigation = [
   { title: 'Overview', href: '/workspace', icon: DashboardOutlined, selected: true },
@@ -90,7 +83,7 @@ export default function WorkspaceDashboard() {
               textDecoration: 'none',
             }}
           >
-            <DescriptionOutlined fontSize="small" aria-hidden="true" />
+            <DescriptionOutlined size={18} aria-hidden="true"  strokeWidth={1.75}/>
             {sidebarExpanded && (
               <Typography variant="body1" sx={{ fontWeight: 650 }}>
                 PaperMind
@@ -196,7 +189,7 @@ export default function WorkspaceDashboard() {
               </Typography>
             </Stack>
             <Stack direction="row" spacing={1} sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
-              <DescriptionOutlined fontSize="small" aria-hidden="true" />
+              <DescriptionOutlined size={18} aria-hidden="true"  strokeWidth={1.75}/>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
                 PaperMind
               </Typography>
@@ -258,7 +251,7 @@ export default function WorkspaceDashboard() {
                       color: 'text.secondary',
                     }}
                   >
-                    {document ? <ArticleOutlined aria-hidden="true" /> : <FolderOpenOutlined aria-hidden="true" />}
+                    {document ? <ArticleOutlined aria-hidden="true"  size={18} strokeWidth={1.75}/> : <FolderOpenOutlined aria-hidden="true"  size={18} strokeWidth={1.75}/>}
                   </Box>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
@@ -328,7 +321,7 @@ export default function WorkspaceDashboard() {
                             {title}
                           </Typography>
                           <Box sx={{ flexGrow: 1 }} />
-                          <ArrowForward fontSize="small" color="action" aria-hidden="true" />
+                          <ArrowForward size={18} color="action" aria-hidden="true"  strokeWidth={1.75}/>
                         </Stack>
                         <Typography variant="body2" color="text.secondary" sx={{ mt: 1, fontWeight: 400, lineHeight: 1.6 }}>
                           {description}

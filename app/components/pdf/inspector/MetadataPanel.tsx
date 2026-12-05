@@ -13,13 +13,9 @@ import {
   CircularProgress,
   Alert,
 } from '@mui/material';
-import {
-  Description as DescriptionIcon,
-  CheckCircle as CheckCircleIcon,
-  Cancel as CancelIcon,
-} from '@mui/icons-material';
 import { usePDF } from '@/app/context/PDFContext';
 import { usePDFInspector } from '@/app/context/PDFInspectorContext';
+import { FileText as DescriptionIcon, CircleCheck as CheckCircleIcon, CircleX as CancelIcon } from 'lucide-react';
 
 export default function MetadataPanel() {
   const { document } = usePDF();
@@ -93,7 +89,7 @@ export default function MetadataPanel() {
   return (
     <Box sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        <DescriptionIcon color="primary" />
+        <DescriptionIcon  size={18} strokeWidth={1.75}/>
         <Typography variant="h6">Document Metadata</Typography>
       </Box>
 
@@ -167,25 +163,25 @@ export default function MetadataPanel() {
       </Typography>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         <Chip
-          icon={metadata.isEncrypted ? <CheckCircleIcon /> : <CancelIcon />}
+          icon={metadata.isEncrypted ? <CheckCircleIcon  size={18} strokeWidth={1.75}/> : <CancelIcon  size={18} strokeWidth={1.75}/>}
           label="Encrypted"
           color={metadata.isEncrypted ? 'error' : 'default'}
           size="small"
         />
         <Chip
-          icon={metadata.isLinearized ? <CheckCircleIcon /> : <CancelIcon />}
+          icon={metadata.isLinearized ? <CheckCircleIcon  size={18} strokeWidth={1.75}/> : <CancelIcon  size={18} strokeWidth={1.75}/>}
           label="Linearized"
           color={metadata.isLinearized ? 'success' : 'default'}
           size="small"
         />
         <Chip
-          icon={metadata.hasAcroForm ? <CheckCircleIcon /> : <CancelIcon />}
+          icon={metadata.hasAcroForm ? <CheckCircleIcon  size={18} strokeWidth={1.75}/> : <CancelIcon  size={18} strokeWidth={1.75}/>}
           label="Has Forms"
           color={metadata.hasAcroForm ? 'info' : 'default'}
           size="small"
         />
         <Chip
-          icon={metadata.hasXFA ? <CheckCircleIcon /> : <CancelIcon />}
+          icon={metadata.hasXFA ? <CheckCircleIcon  size={18} strokeWidth={1.75}/> : <CancelIcon  size={18} strokeWidth={1.75}/>}
           label="Has XFA"
           color={metadata.hasXFA ? 'warning' : 'default'}
           size="small"
