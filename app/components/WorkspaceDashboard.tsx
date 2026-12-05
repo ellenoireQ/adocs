@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Box, Container, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { usePDF } from '../context/PDFContext';
 import RouteButton from './RouteButton';
+import { TOOLS } from '../lib/tool-catalog';
 import ThemeModeButton from './ThemeModeButton';
 import { Newspaper as ArticleOutlined, ArrowRight as ArrowForward, LayoutDashboard as DashboardOutlined, FileText as DescriptionOutlined, FolderOpen as FolderOpenOutlined, ScanSearch as ManageSearchOutlined, PanelLeft } from 'lucide-react';
 
@@ -35,6 +36,12 @@ const tools = [
     href: '/convert',
     icon: DescriptionOutlined,
   },
+  ...TOOLS.map((tool) => ({
+    title: tool.title,
+    description: tool.description,
+    href: `/tools/${tool.slug}`,
+    icon: tool.icon,
+  })),
 ];
 
 export default function WorkspaceDashboard() {
@@ -316,7 +323,7 @@ export default function WorkspaceDashboard() {
                         }}
                       >
                         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                          <Icon fontSize="small" color="action" aria-hidden="true" />
+                          <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
                           <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600 }}>
                             {title}
                           </Typography>

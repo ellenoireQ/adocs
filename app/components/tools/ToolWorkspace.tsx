@@ -1,0 +1,267 @@
+'use client';
+
+import Link from 'next/link';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { Alert, Box, Button, Container, Paper, Stack, TextField, Typography, MenuItem } from '@mui/material';
+import { ArrowLeft, Download, FileUp, Play, X } from 'lucide-react';
+
+import { getPDFFileError, createPDFBlob, mergePDFs, splitPDF } from '../../lib/pdf-tools';
+import { runPDFToolWithAPI } from '../../lib/tools-api';
+import { getToolBySlug, type ToolDefinition, type ToolField } from '../../lib/tool-catalog';
+
+const ICON_SIZE = 18;
+const ICON_STROKE = 1.75;
+
+interface ToolResult {
+  name: string;
+  blob: Blob;
+}
+
+function initialValues(fields: ToolField[]): Record<string, string> {
+  return Object.fromEntries(
+    fields.map((field) => [field.name, 'defaultValue' in field ? String(field.defaultValue) : '']),
+  );
+}
+
+function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = name;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function toErrorMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : 'Something went wrong. Please try again.';
+}
+
+// Tool definitions contain icon components, so they are resolved here on the client
+// instead of being passed from a server component.
+export default function ToolWorkspace({ slug }: { slug: string }) {
+  const tool = getToolBySlug(slug);
+  if (!tool) return null;
+  return <ToolWorkspaceContent tool={tool} />;
+}
+
+function ToolWorkspaceContent({ tool }: { tool: ToolDefinition }) {
+  const multiple = tool.runner.type === 'api' ? tool.runner.multiple : tool.runner.operation === 'merge';
+  const accept = tool.runner.type === 'api' ? tool.runner.accept : 'application/pdf,.pdf';
+
+  const [files, setFiles] = useState<File[]>([]);
+  const [values, setValues] = useState<Record<string, string>>(() => initialValues(tool.fields));
+  const [isRunning, setIsRunning] = useState(false);
+  const [error, setError] = useState('');
+  const [results, setResults] = useState<ToolResult[]>([]);
+
+  const handleFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    setResults([]);
+    setError('');
+    setFiles(multiple ? [...files, ...selected] : selected.slice(0, 1));
+  };
+
+  const removeFile = (index: number) => {
+    setFiles(files.filter((_, position) => position !== index));
+    setResults([]);
+  };
+
+  const validate = (): string => {
+    if (files.length === 0) return 'Add a file first.';
+    if (tool.runner.type === 'client' && tool.runner.operation === 'merge' && files.length < 2) {
+      return 'Add at least two PDFs to merge.';
+    }
+    if (tool.runner.type === 'api' && tool.runner.accept === 'application/pdf,.pdf') {
+      const fileError = getPDFFileError(files[0]);
+      if (fileError) return fileError;
+    }
+    for (const field of tool.fields) {
+      const value = values[field.name] ?? '';
+      if (field.kind === 'password' && field.required && value.length < 4) {
+        return 'The password must be at least 4 characters.';
+      }
+      if (field.kind !== 'select' && 'required' in field && field.required && !value.trim()) {
+        return `${field.label} is required.`;
+      }
+    }
+    return '';
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const validationError = validate();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setIsRunning(true);
+    setError('');
+    setResults([]);
+    try {
+      if (tool.runner.type === 'client') {
+        if (tool.runner.operation === 'merge') {
+          const bytes = await mergePDFs(files);
+          setResults([{ name: 'merged.pdf', blob: createPDFBlob(bytes) }]);
+        } else {
+          const outputs = await splitPDF(files[0], values.ranges);
+          setResults(
+            outputs.map((output, index) => ({
+              name: `split-${index + 1}.pdf`,
+              blob: createPDFBlob(output.bytes),
+            })),
+          );
+        }
+      } else {
+        const blob = await runPDFToolWithAPI(tool.runner.endpoint, files, values);
+        const isZip = blob.type === 'application/zip';
+        const name = isZip ? `${tool.slug}.zip` : `${tool.slug}.pdf`;
+        setResults([{ name, blob }]);
+      }
+    } catch (cause) {
+      setError(toErrorMessage(cause));
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  const renderField = (field: ToolField) => {
+    if (field.kind === 'select') {
+      return (
+        <TextField
+          key={field.name}
+          select
+          label={field.label}
+          value={values[field.name]}
+          onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
+          fullWidth
+        >
+          {field.options.map((option) => (
+            <MenuItem key={option.value} value={option.value}>
+              {option.label}
+            </MenuItem>
+          ))}
+        </TextField>
+      );
+    }
+    if (field.kind === 'number') {
+      return (
+        <TextField
+          key={field.name}
+          type="number"
+          label={field.label}
+          value={values[field.name]}
+          onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
+          slotProps={{ htmlInput: { min: field.min, max: field.max, step: field.step ?? 1 } }}
+          fullWidth
+        />
+      );
+    }
+    return (
+      <TextField
+        key={field.name}
+        type={field.kind === 'password' ? 'password' : 'text'}
+        label={field.label}
+        value={values[field.name]}
+        onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
+        helperText={field.helperText}
+        required={'required' in field && field.required === true}
+        slotProps={{ htmlInput: { maxLength: field.kind === 'text' ? field.maxLength : undefined } }}
+        fullWidth
+        autoComplete={field.kind === 'password' ? 'new-password' : 'off'}
+      />
+    );
+  };
+
+  const Icon = tool.icon;
+
+  return (
+    <Container maxWidth="sm" sx={{ py: 6 }}>
+      <Stack spacing={3}>
+        <Button component={Link} href="/workspace" startIcon={<ArrowLeft size={ICON_SIZE} strokeWidth={ICON_STROKE} />} sx={{ alignSelf: 'flex-start' }}>
+          Back to tools
+        </Button>
+
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+          <Icon size={28} strokeWidth={ICON_STROKE} aria-hidden="true" />
+          <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>
+            {tool.title}
+          </Typography>
+        </Stack>
+        <Typography color="text.secondary">{tool.description}</Typography>
+
+        <Paper variant="outlined" component="form" onSubmit={handleSubmit} sx={{ p: 3, borderRadius: 1.5 }}>
+          <Stack spacing={2.5}>
+            <Box>
+              <Button
+                component="label"
+                variant="outlined"
+                startIcon={<FileUp size={ICON_SIZE} strokeWidth={ICON_STROKE} />}
+              >
+                {multiple ? 'Add files' : files.length ? 'Replace file' : 'Choose file'}
+                <input hidden type="file" accept={accept} multiple={multiple} onChange={handleFiles} />
+              </Button>
+            </Box>
+
+            {files.length > 0 && (
+              <Stack spacing={1}>
+                {files.map((file, index) => (
+                  <Stack key={`${file.name}-${index}`} direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Typography variant="body2" noWrap>
+                      {index + 1}. {file.name}
+                    </Typography>
+                    <Button
+                      size="small"
+                      color="inherit"
+                      aria-label={`Remove ${file.name}`}
+                      onClick={() => removeFile(index)}
+                      sx={{ minWidth: 0 }}
+                    >
+                      <X size={ICON_SIZE} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                    </Button>
+                  </Stack>
+                ))}
+              </Stack>
+            )}
+
+            {tool.fields.map(renderField)}
+
+            {error && <Alert severity="error">{error}</Alert>}
+
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={isRunning}
+              startIcon={<Play size={ICON_SIZE} strokeWidth={ICON_STROKE} />}
+            >
+              {isRunning ? 'Processing...' : tool.title}
+            </Button>
+            <Typography variant="caption" color="text.secondary">
+              {tool.outputNote}
+            </Typography>
+          </Stack>
+        </Paper>
+
+        {results.length > 0 && (
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 1.5 }}>
+            <Stack spacing={1.5}>
+              {results.map((result) => (
+                <Button
+                  key={result.name}
+                  variant="contained"
+                  color="success"
+                  startIcon={<Download size={ICON_SIZE} strokeWidth={ICON_STROKE} />}
+                  onClick={() => downloadBlob(result.blob, result.name)}
+                  sx={{ alignSelf: 'flex-start' }}
+                >
+                  Download {result.name}
+                </Button>
+              ))}
+            </Stack>
+          </Paper>
+        )}
+      </Stack>
+    </Container>
+  );
+}
