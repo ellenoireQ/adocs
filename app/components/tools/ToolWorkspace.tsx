@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Alert, Box, Button, Container, Paper, Stack, TextField, Typography, MenuItem } from '@mui/material';
 import { ArrowLeft, Download, FileUp, Play, X } from 'lucide-react';
 
@@ -73,6 +73,12 @@ function ToolWorkspaceContent({
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState('');
   const [results, setResults] = useState<ToolResult[]>([]);
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  // Bring the download card into view; inside a dialog the card sits below the fold.
+  useEffect(() => {
+    if (results.length > 0) resultsRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [results]);
 
   const handleFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? []);
@@ -271,7 +277,7 @@ function ToolWorkspaceContent({
         </Paper>
 
         {results.length > 0 && (
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 1.5 }}>
+          <Paper ref={resultsRef} variant="outlined" sx={{ p: 3, borderRadius: 1.5 }}>
             <Stack spacing={1.5}>
               {results.map((result) => (
                 <Button
