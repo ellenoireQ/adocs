@@ -32,7 +32,6 @@ import {
   PenLine,
   Pencil,
   RotateCcw,
-  Wrench,
   RotateCw,
   RotateCwSquare,
   Rows3,
@@ -61,6 +60,7 @@ import PDFSearchDialog from './PDFSearchDialog';
 import PageManagerDialog from './PageManagerDialog';
 import PDFToWordButton from './PDFToWordButton';
 import PDFToolsDialog from './PDFToolsDialog';
+import { TOOLS } from '../../lib/tool-catalog';
 
 const ICON_SIZE = 18;
 const ICON_STROKE = 1.75;
@@ -183,7 +183,7 @@ export default function UnifiedToolbar({
   const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false);
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [pageManagerOpen, setPageManagerOpen] = useState(false);
-  const [pdfToolsOpen, setPdfToolsOpen] = useState(false);
+  const [activeToolSlug, setActiveToolSlug] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
 
@@ -592,11 +592,20 @@ export default function UnifiedToolbar({
           </IconButton>
         </Tooltip>
 
-        <Tooltip title="PDF tools">
-          <IconButton size="small" onClick={() => setPdfToolsOpen(true)} aria-label="PDF tools">
-            <Wrench size={ICON_SIZE} strokeWidth={ICON_STROKE} />
-          </IconButton>
-        </Tooltip>
+        <Divider orientation="vertical" flexItem sx={dividerSx} />
+
+        {TOOLS.map((tool) => {
+          const Icon = tool.icon;
+          return (
+            <Tooltip key={tool.slug} title={tool.title}>
+              <IconButton size="small" onClick={() => setActiveToolSlug(tool.slug)} aria-label={tool.title}>
+                <Icon size={ICON_SIZE} strokeWidth={ICON_STROKE} />
+              </IconButton>
+            </Tooltip>
+          );
+        })}
+
+        <Divider orientation="vertical" flexItem sx={dividerSx} />
 
         <Tooltip title="Search in document">
           <IconButton size="small" onClick={() => setSearchDialogOpen(true)} aria-label="Search in document">
@@ -677,8 +686,8 @@ export default function UnifiedToolbar({
         onClose={() => setPageManagerOpen(false)}
       />
       <PDFToolsDialog
-        open={pdfToolsOpen}
-        onClose={() => setPdfToolsOpen(false)}
+        slug={activeToolSlug}
+        onClose={() => setActiveToolSlug(null)}
         file={pdfDocument?.file ?? null}
       />
     </Box>
