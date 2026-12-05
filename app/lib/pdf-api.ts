@@ -140,14 +140,30 @@ export interface PDFPlacedImage {
   pageHeight: number;
 }
 
+function formatValidationItem(item: unknown): string | null {
+  if (!item || typeof item !== 'object') return null;
+  const { loc, msg } = item as { loc?: unknown; msg?: unknown };
+  if (typeof msg !== 'string') return null;
+  const field = Array.isArray(loc) ? loc[loc.length - 1] : undefined;
+  return typeof field === 'string' && field !== 'body' ? `${field}: ${msg}` : msg;
+}
+
 export async function readApiError(response: Response, fallback: string): Promise<never> {
   const payload: unknown = await response.json().catch(() => null);
   const detail =
-    payload && typeof payload === 'object' && 'detail' in payload &&
-    typeof payload.detail === 'string'
-      ? payload.detail
-      : `${fallback} (${response.status}).`;
-  throw new Error(detail);
+    payload && typeof payload === 'object' && 'detail' in payload
+      ? (payload as { detail: unknown }).detail
+      : undefined;
+
+  let message = `${fallback} (${response.status}).`;
+  if (typeof detail === 'string') {
+    message = detail;
+  } else if (Array.isArray(detail)) {
+    // FastAPI validation errors (422) arrive as a list of { loc, msg } items.
+    const items = detail.map(formatValidationItem).filter((text): text is string => !!text);
+    if (items.length > 0) message = items.join(' ');
+  }
+  throw new Error(message);
 }
 
 export async function listPDFImagesWithAPI(file: File, pageNumber: number): Promise<PDFPlacedImage[]> {

@@ -77,6 +77,8 @@ function ToolWorkspaceContent({
   const handleFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? []);
     event.target.value = '';
+    // Cancelling the file picker reports no files; keep the current selection.
+    if (selected.length === 0) return;
     setResults([]);
     setError('');
     setFiles(multiple ? [...files, ...selected] : selected.slice(0, 1));
@@ -93,6 +95,9 @@ function ToolWorkspaceContent({
     if (tool.runner.type === 'client' && !isSplit && files.length < 2) {
       return t('tools.addTwoFiles');
     }
+    if (isSplit && files.length > 1) {
+      return t('tools.splitOneFile');
+    }
     if (tool.runner.type === 'api' && tool.runner.accept === 'application/pdf,.pdf') {
       const fileError = getPDFFileError(files[0]);
       if (fileError) return fileError;
@@ -102,7 +107,8 @@ function ToolWorkspaceContent({
       if (field.kind === 'password' && field.required && value.length < 4) {
         return t('tools.passwordShort');
       }
-      if (field.kind !== 'select' && 'required' in field && field.required && !value.trim()) {
+      const isRequired = field.kind === 'number' || ('required' in field && field.required === true);
+      if (field.kind !== 'select' && isRequired && !value.trim()) {
         return t('tools.fieldRequired', { label: field.label });
       }
     }
@@ -135,10 +141,8 @@ function ToolWorkspaceContent({
           );
         }
       } else {
-        const blob = await runPDFToolWithAPI(tool.runner.endpoint, files, values);
-        const isZip = blob.type === 'application/zip';
-        const name = isZip ? `${tool.slug}.zip` : `${tool.slug}.pdf`;
-        setResults([{ name, blob }]);
+        const output = await runPDFToolWithAPI(tool.runner.endpoint, files, values, tool.slug);
+        setResults([{ name: output.fileName, blob: output.blob }]);
       }
     } catch (cause) {
       setError(toErrorMessage(cause, t('tools.genericError')));
