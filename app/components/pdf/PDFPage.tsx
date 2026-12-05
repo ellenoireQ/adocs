@@ -5,9 +5,9 @@ import { Alert, Box, CircularProgress, Paper, Snackbar } from '@mui/material';
 import { RenderingCancelledException, TextLayer } from 'pdfjs-dist';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import AnnotationLayer from './AnnotationLayer';
-import TextEditDialog from './TextEditDialog';
 import { useAnnotations } from '../../context/AnnotationContext';
 import { usePDF } from '../../context/PDFContext';
+import { editPDFTextWithAPI } from '../../lib/pdf-api';
 
 interface PDFPageProps {
   documentProxy: PDFDocumentProxy;
@@ -32,22 +32,64 @@ export default function PDFPage({
   const textLayerRef = useRef<HTMLDivElement>(null);
   const { document: pdfDocument, loadDocument } = usePDF();
   const { currentTool } = useAnnotations();
-  const [editText, setEditText] = useState<string | null>(null);
-  const [overflowWarning, setOverflowWarning] = useState(false);
+  const [notice, setNotice] = useState<{ severity: 'warning' | 'error'; message: string } | null>(null);
 
   // Double-click a text span (select mode only) to edit it in place.
   const handleTextDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
     if (currentTool.type !== null || !pdfDocument?.file) return;
-    const target = event.target as HTMLElement;
-    if (target.tagName !== 'SPAN') return;
-    const text = target.textContent?.trim();
-    if (text) setEditText(text);
+    const span = event.target as HTMLElement;
+    if (span.tagName !== 'SPAN' || span.isContentEditable) return;
+    const original = span.textContent?.trim() ?? '';
+    if (!original) return;
+
+    let cancelled = false;
+    span.contentEditable = 'true';
+    span.spellcheck = false;
+    span.style.background = '#fff';
+    span.style.outline = '2px solid #1976d2';
+    span.style.cursor = 'text';
+    span.focus();
+    const range = document.createRange();
+    range.selectNodeContents(span);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+
+    span.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        span.blur();
+      } else if (e.key === 'Escape') {
+        cancelled = true;
+        span.blur();
+      }
+    });
+    span.addEventListener('blur', () => {
+      span.contentEditable = 'false';
+      span.style.background = '';
+      span.style.outline = '';
+      span.style.cursor = '';
+      const next = (span.textContent ?? '').trim();
+      if (cancelled || next === original || !next) {
+        span.textContent = original;
+        return;
+      }
+      void applyTextEdit(span, original, next);
+    }, { once: true });
   };
 
-  const handleTextApplied = async (file: File, fits: boolean) => {
-    setEditText(null);
-    setOverflowWarning(!fits);
-    await loadDocument(file);
+  const applyTextEdit = async (span: HTMLElement, original: string, next: string) => {
+    if (!pdfDocument?.file) return;
+    try {
+      const { blob, fits } = await editPDFTextWithAPI(pdfDocument.file, pageNumber, original, next);
+      const edited = new File([blob], pdfDocument.file.name.replace(/\.pdf$/i, '_edited.pdf'), {
+        type: 'application/pdf',
+      });
+      setNotice(fits ? null : { severity: 'warning', message: 'Teks baru terlalu panjang dan diperkecil. Periksa hasilnya.' });
+      await loadDocument(edited);
+    } catch (err) {
+      span.textContent = original;
+      setNotice({ severity: 'error', message: err instanceof Error ? err.message : 'Gagal mengedit teks.' });
+    }
   };
   const [isRendering, setIsRendering] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -247,22 +289,13 @@ export default function PDFPage({
           />
         )}
       </Paper>
-      {editText !== null && pdfDocument?.file && (
-        <TextEditDialog
-          file={pdfDocument.file}
-          pageNumber={pageNumber}
-          originalText={editText}
-          onClose={() => setEditText(null)}
-          onApplied={handleTextApplied}
-        />
-      )}
       <Snackbar
-        open={overflowWarning}
+        open={notice !== null}
         autoHideDuration={6000}
-        onClose={() => setOverflowWarning(false)}
+        onClose={() => setNotice(null)}
       >
-        <Alert severity="warning" onClose={() => setOverflowWarning(false)}>
-          Teks baru terlalu panjang dan diperkecil. Periksa hasilnya.
+        <Alert severity={notice?.severity ?? 'warning'} onClose={() => setNotice(null)}>
+          {notice?.message}
         </Alert>
       </Snackbar>
     </Box>
