@@ -7,7 +7,6 @@ import {
   Hash,
   Lock,
   LockOpen,
-  Scissors,
 } from 'lucide-react';
 
 export type ToolField =
@@ -17,7 +16,7 @@ export type ToolField =
   | { kind: 'select'; name: string; label: string; defaultValue: string; options: { value: string; label: string }[] };
 
 export type ToolRunner =
-  | { type: 'client'; operation: 'merge' | 'split' }
+  | { type: 'client'; operation: 'merge-split' }
   | { type: 'api'; endpoint: string; multiple: boolean; accept: string };
 
 export interface ToolDefinition {
@@ -35,24 +34,15 @@ const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/bmp,image/
 
 export const TOOLS: ToolDefinition[] = [
   {
-    slug: 'merge',
-    title: 'Merge PDF',
-    description: 'Combine several PDFs into one file, in the order you add them.',
+    slug: 'merge-split',
+    title: 'Merge or split PDF',
+    description: 'Combine several PDFs into one, or split a PDF into files by page ranges.',
     icon: Combine,
-    runner: { type: 'client', operation: 'merge' },
-    fields: [],
-    outputNote: 'Downloads one merged PDF.',
-  },
-  {
-    slug: 'split',
-    title: 'Split PDF',
-    description: 'Extract page ranges from a PDF into separate files.',
-    icon: Scissors,
-    runner: { type: 'client', operation: 'split' },
+    runner: { type: 'client', operation: 'merge-split' },
     fields: [
-      { kind: 'text', name: 'ranges', label: 'Page ranges', defaultValue: '1-2, 3', helperText: 'Separate ranges with commas. Each range becomes one file.', required: true },
+      { kind: 'text', name: 'ranges', label: 'Page ranges to split (optional)', defaultValue: '', helperText: 'Leave empty to merge the files in order. Enter ranges like 1-2, 3 to split the first file; each range becomes one file.', required: false },
     ],
-    outputNote: 'Downloads one PDF per range.',
+    outputNote: 'Merges all files into one PDF, or splits the first file into one PDF per range.',
   },
   {
     slug: 'page-numbers',

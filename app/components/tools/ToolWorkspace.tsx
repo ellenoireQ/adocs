@@ -45,7 +45,7 @@ export default function ToolWorkspace({ slug }: { slug: string }) {
 }
 
 function ToolWorkspaceContent({ tool }: { tool: ToolDefinition }) {
-  const multiple = tool.runner.type === 'api' ? tool.runner.multiple : tool.runner.operation === 'merge';
+  const multiple = tool.runner.type === 'api' ? tool.runner.multiple : true;
   const accept = tool.runner.type === 'api' ? tool.runner.accept : 'application/pdf,.pdf';
 
   const [files, setFiles] = useState<File[]>([]);
@@ -69,8 +69,9 @@ function ToolWorkspaceContent({ tool }: { tool: ToolDefinition }) {
 
   const validate = (): string => {
     if (files.length === 0) return 'Add a file first.';
-    if (tool.runner.type === 'client' && tool.runner.operation === 'merge' && files.length < 2) {
-      return 'Add at least two PDFs to merge.';
+    const isSplit = tool.runner.type === 'client' && Boolean(values.ranges?.trim());
+    if (tool.runner.type === 'client' && !isSplit && files.length < 2) {
+      return 'Add at least two PDFs to merge, or enter page ranges to split the first one.';
     }
     if (tool.runner.type === 'api' && tool.runner.accept === 'application/pdf,.pdf') {
       const fileError = getPDFFileError(files[0]);
@@ -101,7 +102,7 @@ function ToolWorkspaceContent({ tool }: { tool: ToolDefinition }) {
     setResults([]);
     try {
       if (tool.runner.type === 'client') {
-        if (tool.runner.operation === 'merge') {
+        if (!values.ranges?.trim()) {
           const bytes = await mergePDFs(files);
           setResults([{ name: 'merged.pdf', blob: createPDFBlob(bytes) }]);
         } else {
