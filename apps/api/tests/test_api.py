@@ -52,3 +52,14 @@ def test_inspect_endpoint_enforces_upload_size_limit(monkeypatch) -> None:
     )
 
     assert response.status_code == 413
+
+
+def test_cors_exposes_download_filename_to_browser() -> None:
+    response = client.post(
+        "/api/v1/tools/pdf-to-text",
+        headers={"Origin": "http://localhost:3000"},
+        files={"file": ("sample.pdf", make_pdf(), "application/pdf")},
+    )
+
+    assert response.status_code == 200
+    assert "Content-Disposition" in response.headers["access-control-expose-headers"]

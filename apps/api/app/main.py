@@ -101,6 +101,8 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
+    # Lets the browser read the server-chosen download filename.
+    expose_headers=["Content-Disposition"],
 )
 
 
