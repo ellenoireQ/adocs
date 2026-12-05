@@ -210,7 +210,13 @@ function ToolWorkspaceContent({
   return (
     <Container
       maxWidth={embedded ? false : 'sm'}
-      sx={{ py: embedded ? 0 : 6, ...(embedded ? {} : { flexGrow: 1, minHeight: 0, overflowY: 'scroll' }) }}
+      sx={{ py: embedded ? 0 : 6, ...(embedded ? {} : {
+            flexGrow: 1,
+            minHeight: 0,
+            overflowY: 'auto',
+            scrollbarWidth: 'none',
+            '&::-webkit-scrollbar': { display: 'none' },
+          }) }}
     >
       <Stack spacing={3}>
         {!embedded && (
