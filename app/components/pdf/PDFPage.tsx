@@ -307,8 +307,6 @@ export default function PDFPage({
           ref={canvasRef}
           style={{
             display: 'block',
-            maxWidth: '100%',
-            height: 'auto',
           }}
         />
         {/* Text Layer for Selection */}
