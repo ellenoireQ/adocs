@@ -101,7 +101,8 @@ export default function PDFConvertWorkspace() {
           </Box>
 
           <Alert severity="info">
-            Layout conversion is best-effort. Scanned pages remain images and are not converted to editable text.
+            Pages without selectable text are OCR-converted into editable text. Check for recognition errors;
+            complex layouts may need manual adjustments.
           </Alert>
 
           {conversionComplete && (

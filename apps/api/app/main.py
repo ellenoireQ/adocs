@@ -12,6 +12,8 @@ from app.schemas import PDFInspectionResponse
 from app.services.pdf_compression import compress_pdf
 from app.services.pdf_to_word import (
     NoExtractableContentError,
+    OCREngineUnavailableError,
+    OCRPageLimitError,
     convert_pdf_to_word,
 )
 from app.services.pdf_inspection import (
@@ -127,6 +129,10 @@ async def convert_uploaded_pdf_to_word(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except PDFPageLimitError as exc:
         raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except OCRPageLimitError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except OCREngineUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except NoExtractableContentError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

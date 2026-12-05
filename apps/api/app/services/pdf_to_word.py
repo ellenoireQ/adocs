@@ -1,5 +1,7 @@
+import shutil
 from io import BytesIO
 from pathlib import PurePosixPath
+from typing import Any
 
 import pymupdf
 from docx import Document
@@ -12,9 +14,77 @@ from app.services.pdf_inspection import (
     PDFPageLimitError,
 )
 
+OCR_LANGUAGES = "ind+eng"
+OCR_DPI = 300
+MAX_OCR_PAGES = 100
+
 
 class NoExtractableContentError(ValueError):
     """The PDF contains no text or images that can be converted."""
+
+
+class OCREngineUnavailableError(RuntimeError):
+    """Raised when OCR is required but Tesseract cannot run."""
+
+
+class OCRPageLimitError(ValueError):
+    """Raised when a conversion contains too many pages requiring OCR."""
+
+
+def _blocks_contain_text(blocks: list[dict[str, Any]]) -> bool:
+    return any(
+        block["type"] == 0
+        and any(
+            span["text"].strip()
+            for line in block["lines"]
+            for span in line["spans"]
+        )
+        for block in blocks
+    )
+
+
+def _page_needs_ocr(blocks: list[dict[str, Any]]) -> bool:
+    return not _blocks_contain_text(blocks) and any(
+        block["type"] == 1 for block in blocks
+    )
+
+
+def _is_full_page_image(
+    block: dict[str, Any],
+    page: pymupdf.Page,
+) -> bool:
+    x0, y0, x1, y1 = block["bbox"]
+    image_width = max(0, x1 - x0)
+    image_height = max(0, y1 - y0)
+    return (
+        image_width >= page.rect.width * 0.9
+        and image_height >= page.rect.height * 0.9
+    ) or (
+        image_width >= page.rect.height * 0.9
+        and image_height >= page.rect.width * 0.9
+    )
+
+
+def _get_ocr_blocks(page: pymupdf.Page) -> list[dict[str, Any]]:
+    if shutil.which("tesseract") is None:
+        raise OCREngineUnavailableError(
+            "Scanned pages require Tesseract OCR with English and Indonesian "
+            "language data installed."
+        )
+
+    try:
+        text_page = page.get_textpage_ocr(
+            language=OCR_LANGUAGES,
+            dpi=OCR_DPI,
+            full=True,
+        )
+    except RuntimeError as exc:
+        raise OCREngineUnavailableError(
+            "Tesseract OCR could not start. Check that Tesseract and its "
+            "English and Indonesian language data are installed."
+        ) from exc
+
+    return page.get_text("dict", textpage=text_page, sort=True)["blocks"]
 
 
 def convert_pdf_to_word(
@@ -40,6 +110,7 @@ def convert_pdf_to_word(
         word_document = Document()
         word_document.core_properties.title = PurePosixPath(file_name).stem
         has_content = False
+        ocr_page_count = 0
 
         for page_index in range(page_count):
             if page_index:
@@ -57,6 +128,38 @@ def convert_pdf_to_word(
 
             previous_bottom = 0.0
             blocks = page.get_text("dict", sort=True)["blocks"]
+            if _page_needs_ocr(blocks):
+                ocr_page_count += 1
+                if ocr_page_count > MAX_OCR_PAGES:
+                    raise OCRPageLimitError(
+                        f"Only {MAX_OCR_PAGES} scanned pages can be OCR-processed "
+                        "in one conversion."
+                    )
+
+                ocr_blocks = [
+                    block
+                    for block in _get_ocr_blocks(page)
+                    if block["type"] != 1
+                    or not _is_full_page_image(block, page)
+                ]
+                if _blocks_contain_text(ocr_blocks):
+                    page_images = [
+                        block
+                        for block in blocks
+                        if block["type"] == 1
+                        and not _is_full_page_image(block, page)
+                    ]
+                    blocks = sorted(
+                        [
+                            *ocr_blocks,
+                            *page_images,
+                        ],
+                        key=lambda block: (
+                            block["bbox"][1],
+                            block["bbox"][0],
+                        ),
+                    )
+
             for block in blocks:
                 block_type = block["type"]
                 if block_type not in (0, 1):
@@ -86,7 +189,11 @@ def convert_pdf_to_word(
 
                         for span in line["spans"]:
                             run = paragraph.add_run(span["text"])
-                            run.font.name = span["font"]
+                            run.font.name = (
+                                "Arial"
+                                if span["font"] == "GlyphLessFont"
+                                else span["font"]
+                            )
                             run.font.size = Pt(span["size"])
                             run.font.bold = bool(span["flags"] & 16)
                             run.font.italic = bool(span["flags"] & 2)

@@ -23,6 +23,7 @@ is at `http://localhost:8000/docs`.
   receive document metadata, page dimensions, and basic statistics.
 - `POST /api/v1/pdf/convert-to-word` - upload a PDF as multipart field `file`
   and download a `.docx` with best-effort page layout, text, and embedded images.
+  Pages containing only scanned images are OCR-processed into editable text.
 - `POST /api/v1/pdf/compress` - upload a PDF as multipart field `file`, optionally
   set `profile` to `balanced` or `strong`, and download an optimized PDF. Image
   compression can reduce image detail; text and vector content are retained.
@@ -31,8 +32,12 @@ PDF endpoints accept `.pdf` files up to 25 MB and 1,000 pages. Encrypted
 PDFs are not supported. Uploaded files are processed in memory and are not stored.
 Conversion approximates page dimensions and the
 position, size, and basic styling of extracted text and images; exact layout
-fidelity is not guaranteed. Image-only scanned pages are included as images but
-do not become editable text. Configure allowed browser origins with the
+fidelity is not guaranteed. OCR runs only on pages with images and no selectable
+text, supports English and Indonesian, and is limited to 100 scanned pages per
+conversion. Install Tesseract OCR with the `eng` and `ind` language data and make
+the executable available on `PATH`; set `TESSDATA_PREFIX` if the language data
+is outside its default location. Scanned pages remain images if OCR finds no
+text. Configure allowed browser origins with the
 comma-separated `PAPERMIND_WEB_ORIGINS` environment variable.
 
 ## Tests
@@ -42,5 +47,4 @@ pytest
 ```
 
 This is the initial processing API only. Authentication, durable document
-storage, authorization, OCR, and isolated PDF processing are not implemented
-yet.
+storage, authorization, and isolated PDF processing are not implemented yet.

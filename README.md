@@ -84,6 +84,9 @@ Document comparison. - Text extraction. - Metadata validation.
 -   Compress image-heavy PDFs while preserving searchable text and vector
     content.
 -   Convert a PDF to Word and add a signature in the PDF editor.
+-   OCR scanned pages without selectable text during PDF-to-Word conversion so
+    recognized text can be edited in Word. Tesseract setup requirements are documented in
+    [`apps/api/README.md`](apps/api/README.md).
 
 ------------------------------------------------------------------------
 

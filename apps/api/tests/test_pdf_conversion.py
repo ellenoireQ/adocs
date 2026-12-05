@@ -1,5 +1,6 @@
 from io import BytesIO
 
+import app.services.pdf_to_word as pdf_to_word_service
 import pymupdf
 import pytest
 from docx import Document
@@ -13,11 +14,24 @@ from app.services.pdf_inspection import (
 )
 from app.services.pdf_to_word import (
     NoExtractableContentError,
+    OCREngineUnavailableError,
+    OCRPageLimitError,
     convert_pdf_to_word,
 )
 from tests.test_pdf_inspection import make_pdf
 
 client = TestClient(app)
+
+
+def make_scanned_pdf() -> bytes:
+    pdf_document = pymupdf.open()
+    page = pdf_document.new_page()
+    image = page.get_pixmap().tobytes("png")
+    page.insert_image(page.rect, stream=image)
+    page.insert_image(pymupdf.Rect(24, 24, 64, 64), stream=image)
+    content = pdf_document.tobytes()
+    pdf_document.close()
+    return content
 
 
 def test_convert_pdf_to_word_preserves_text_and_page_breaks() -> None:
@@ -54,19 +68,60 @@ def test_convert_pdf_to_word_preserves_image_size_and_page_dimensions() -> None:
     assert word_document.inline_shapes[0].height.pt == pytest.approx(100)
 
 
-def test_convert_pdf_to_word_keeps_scanned_page_as_an_image() -> None:
-    pdf_document = pymupdf.open()
-    page = pdf_document.new_page()
-    image = page.get_pixmap().tobytes("png")
-    page.insert_image(page.rect, stream=image)
-    content = pdf_document.tobytes()
-    pdf_document.close()
+def test_convert_pdf_to_word_ocr_extracts_editable_text_from_scanned_page(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(pdf_to_word_service.shutil, "which", lambda _: "tesseract")
+    monkeypatch.setattr(
+        pdf_to_word_service,
+        "_get_ocr_blocks",
+        lambda _page: [
+            {
+                "type": 0,
+                "bbox": (72, 72, 200, 90),
+                "lines": [
+                    {
+                        "spans": [
+                            {
+                                "text": "Scanned text",
+                                "font": "GlyphLessFont",
+                                "size": 12,
+                                "flags": 0,
+                            }
+                        ]
+                    }
+                ],
+            }
+        ],
+    )
 
-    word_content = convert_pdf_to_word(content, "scan.pdf", max_pages=10)
+    word_content = convert_pdf_to_word(
+        make_scanned_pdf(),
+        "scan.pdf",
+        max_pages=10,
+    )
     word_document = Document(BytesIO(word_content))
 
+    assert "Scanned text" in "\n".join(
+        paragraph.text for paragraph in word_document.paragraphs
+    )
     assert len(word_document.inline_shapes) == 1
-    assert not any(paragraph.text for paragraph in word_document.paragraphs)
+
+
+def test_convert_pdf_to_word_rejects_scanned_pages_without_tesseract(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(pdf_to_word_service.shutil, "which", lambda _: None)
+
+    with pytest.raises(OCREngineUnavailableError, match="Tesseract OCR"):
+        convert_pdf_to_word(make_scanned_pdf(), "scan.pdf", max_pages=10)
+
+
+def test_convert_pdf_to_word_limits_scanned_pages(monkeypatch) -> None:
+    monkeypatch.setattr(pdf_to_word_service, "MAX_OCR_PAGES", 0)
+
+    with pytest.raises(OCRPageLimitError, match="scanned pages can be OCR-processed"):
+        convert_pdf_to_word(make_scanned_pdf(), "scan.pdf", max_pages=10)
 
 
 def test_convert_pdf_to_word_rejects_empty_pdf() -> None:
@@ -132,3 +187,15 @@ def test_convert_endpoint_rejects_non_pdf_and_empty_files() -> None:
     )
     assert scanned_response.status_code == 422
     assert "no extractable text or images" in scanned_response.json()["detail"]
+
+
+def test_convert_endpoint_reports_missing_ocr_engine(monkeypatch) -> None:
+    monkeypatch.setattr(pdf_to_word_service.shutil, "which", lambda _: None)
+
+    response = client.post(
+        "/api/v1/pdf/convert-to-word",
+        files={"file": ("scan.pdf", make_scanned_pdf(), "application/pdf")},
+    )
+
+    assert response.status_code == 503
+    assert "Tesseract OCR" in response.json()["detail"]
