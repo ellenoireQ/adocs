@@ -29,6 +29,7 @@ import {
   ANNOTATION_COLORS,
   TEXT_NOTE_STYLE_LABELS,
   TextNoteStyle,
+  AnnotationColor,
   DEFAULT_ANNOTATION_SETTINGS,
 } from '../../types/annotation.types';
 
@@ -71,6 +72,11 @@ export default function AnnotationLayer({
   const { pendingPlacement, setPendingPlacement, insertImage, insertSignature } = usePDFEditor();
 
   const annotations = getAnnotationsByPage(pageNumber);
+  const noteColor =
+    noteDraft?.kind === 'create'
+      ? noteDraft.annotation.color
+      : annotations.find((a) => a.id === noteDraft?.id)?.color ?? 'yellow';
+  const noteFontSize = noteDraft?.kind === 'create' ? noteDraft.annotation.fontSize : 14;
 
   // Topmost annotation whose box contains the point (page points, top-left origin)
   const hitTest = (p: Point): Annotation | null => {
@@ -345,6 +351,12 @@ export default function AnnotationLayer({
               </ToggleButton>
             ))}
           </ToggleButtonGroup>
+          <NotePreview
+            style={noteStyle}
+            color={noteColor}
+            content={noteText}
+            fontSize={noteFontSize}
+          />
         </DialogContent>
         <DialogActions>
           <Button onClick={closeNote}>Batal</Button>
@@ -672,4 +684,42 @@ function buildDraftAnnotation(
     default:
       return null;
   }
+}
+
+/** Live preview of the chosen text note design inside the note dialog. */
+function NotePreview({
+  style,
+  color,
+  content,
+  fontSize,
+}: {
+  style: TextNoteStyle;
+  color: AnnotationColor;
+  content: string;
+  fontSize: number;
+}) {
+  const ink = color === 'white' ? '#000000' : ANNOTATION_COLORS[color];
+  const looks = {
+    sticky: { bgcolor: ANNOTATION_COLORS[color], border: '1px solid #000000', color: '#000000' },
+    outlined: { bgcolor: 'transparent', border: `1.5px solid ${ink}`, color: ink },
+    plain: { bgcolor: 'transparent', border: '1px dashed transparent', color: ink },
+  }[style];
+  return (
+    <Box
+      sx={{
+        mt: 2,
+        p: 1,
+        minHeight: 64,
+        borderRadius: 1,
+        fontSize,
+        lineHeight: 1.2,
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-word',
+        opacity: content ? 1 : 0.5,
+        ...looks,
+      }}
+    >
+      {content || 'Pratinjau catatan'}
+    </Box>
+  );
 }
