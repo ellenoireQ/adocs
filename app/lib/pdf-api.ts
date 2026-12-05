@@ -94,3 +94,41 @@ export async function compressPDFWithAPI(
 
   return response.blob();
 }
+
+export interface EditPDFTextResult {
+  blob: Blob;
+  fits: boolean;
+}
+
+export async function editPDFTextWithAPI(
+  file: File,
+  pageNumber: number,
+  findText: string,
+  newText: string,
+): Promise<EditPDFTextResult> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('page_number', String(pageNumber));
+  formData.append('find_text', findText);
+  formData.append('new_text', newText);
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/pdf/edit-text`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => null);
+    const detail =
+      payload && typeof payload === 'object' && 'detail' in payload &&
+      typeof payload.detail === 'string'
+        ? payload.detail
+        : `Text edit failed (${response.status}).`;
+    throw new Error(detail);
+  }
+
+  return {
+    blob: await response.blob(),
+    fits: response.headers.get('X-Text-Fits') !== 'false',
+  };
+}

@@ -1,10 +1,13 @@
 'use client';
 
-import { useRef, useEffect, useState } from 'react';
-import { Box, CircularProgress, Paper } from '@mui/material';
+import { useRef, useEffect, useState, type MouseEvent } from 'react';
+import { Alert, Box, CircularProgress, Paper, Snackbar } from '@mui/material';
 import { RenderingCancelledException, TextLayer } from 'pdfjs-dist';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import AnnotationLayer from './AnnotationLayer';
+import TextEditDialog from './TextEditDialog';
+import { useAnnotations } from '../../context/AnnotationContext';
+import { usePDF } from '../../context/PDFContext';
 
 interface PDFPageProps {
   documentProxy: PDFDocumentProxy;
@@ -27,6 +30,25 @@ export default function PDFPage({
 }: PDFPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textLayerRef = useRef<HTMLDivElement>(null);
+  const { document: pdfDocument, loadDocument } = usePDF();
+  const { currentTool } = useAnnotations();
+  const [editText, setEditText] = useState<string | null>(null);
+  const [overflowWarning, setOverflowWarning] = useState(false);
+
+  // Double-click a text span (select mode only) to edit it in place.
+  const handleTextDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (currentTool.type !== null || !pdfDocument?.file) return;
+    const target = event.target as HTMLElement;
+    if (target.tagName !== 'SPAN') return;
+    const text = target.textContent?.trim();
+    if (text) setEditText(text);
+  };
+
+  const handleTextApplied = async (file: File, fits: boolean) => {
+    setEditText(null);
+    setOverflowWarning(!fits);
+    await loadDocument(file);
+  };
   const [isRendering, setIsRendering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pageSize, setPageSize] = useState<{ width: number; height: number } | null>(null);
@@ -203,6 +225,7 @@ export default function PDFPage({
         <div
           ref={textLayerRef}
           className="textLayer"
+          onDoubleClick={handleTextDoubleClick}
           style={{
             position: 'absolute',
             left: 0,
@@ -224,6 +247,24 @@ export default function PDFPage({
           />
         )}
       </Paper>
+      {editText !== null && pdfDocument?.file && (
+        <TextEditDialog
+          file={pdfDocument.file}
+          pageNumber={pageNumber}
+          originalText={editText}
+          onClose={() => setEditText(null)}
+          onApplied={handleTextApplied}
+        />
+      )}
+      <Snackbar
+        open={overflowWarning}
+        autoHideDuration={6000}
+        onClose={() => setOverflowWarning(false)}
+      >
+        <Alert severity="warning" onClose={() => setOverflowWarning(false)}>
+          Teks baru terlalu panjang dan diperkecil. Periksa hasilnya.
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }
