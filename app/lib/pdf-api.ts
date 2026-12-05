@@ -13,11 +13,8 @@ function isPDFInspectionResponse(value: unknown): value is PDFInspectionResponse
     typeof report.file_name === 'string' &&
     typeof report.file_size === 'number' &&
     typeof report.page_count === 'number' &&
-    Array.isArray(report.pages) &&
     typeof report.metadata === 'object' &&
-    report.metadata !== null &&
-    typeof report.statistics === 'object' &&
-    report.statistics !== null
+    report.metadata !== null
   );
 }
 

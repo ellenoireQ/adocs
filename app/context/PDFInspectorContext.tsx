@@ -65,18 +65,6 @@ export function PDFInspectorProvider({ children }: { children: React.ReactNode }
     try {
       const report = await inspectPDFWithAPI(file);
       if (requestId !== inspectionRequestId.current) return;
-      const pages: PageDimensions[] = report.pages.map(page => ({
-        pageNumber: page.page_number,
-        width: page.width,
-        height: page.height,
-        orientation: page.orientation,
-        rotation: page.rotation,
-        mediaBox: { x: 0, y: 0, width: page.width, height: page.height },
-      }));
-      const totalWidth = pages.reduce((sum, page) => sum + page.width, 0);
-      const totalHeight = pages.reduce((sum, page) => sum + page.height, 0);
-      const stats = report.statistics;
-
       setState(prev => ({
         ...prev,
         error: null,
@@ -98,30 +86,6 @@ export function PDFInspectorProvider({ children }: { children: React.ReactNode }
           isLinearized: false,
           hasAcroForm: false,
           hasXFA: false,
-        },
-        currentPageDimensions: pages[0] || null,
-        allPageDimensions: pages,
-        statistics: {
-          totalPages: report.page_count,
-          totalWidth,
-          totalHeight,
-          averagePageSize: {
-            width: report.page_count ? totalWidth / report.page_count : 0,
-            height: report.page_count ? totalHeight / report.page_count : 0,
-          },
-          totalCharacters: stats.total_characters,
-          totalWords: stats.total_words,
-          totalLines: stats.total_lines,
-          averageWordsPerPage: report.page_count
-            ? stats.total_words / report.page_count
-            : 0,
-          uniqueFonts: prev.fonts.length,
-          embeddedFonts: prev.fonts.filter(font => font.isEmbedded).length,
-          totalImages: stats.total_images,
-          totalImageSize: 0,
-          totalAnnotations: stats.total_annotations,
-          totalLinks: stats.total_links,
-          totalFormFields: 0,
         },
       }));
       setApiInspection(report);

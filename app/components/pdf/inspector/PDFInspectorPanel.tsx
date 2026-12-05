@@ -16,21 +16,18 @@ import {
 } from '@mui/material';
 
 import MetadataPanel from './MetadataPanel';
-import DimensionsPanel from './DimensionsPanel';
 import FontsPanel from './FontsPanel';
 import ImagesPanel from './ImagesPanel';
-import TextPanel from './TextPanel';
-import StatisticsPanel from './StatisticsPanel';
 import { usePDF } from '@/app/context/PDFContext';
 import { usePDFInspector } from '@/app/context/PDFInspectorContext';
-import { X as CloseIcon, FileText as MetadataIcon, Ratio as DimensionsIcon, Type as FontsIcon, Image as ImageIcon, FileText as TextIcon, ChartColumn as StatsIcon } from 'lucide-react';
+import { X as CloseIcon, FileText as MetadataIcon, Type as FontsIcon, Image as ImageIcon } from 'lucide-react';
 
 interface PDFInspectorPanelProps {
   open: boolean;
   onClose: () => void;
 }
 
-type InspectorTab = 'metadata' | 'dimensions' | 'fonts' | 'images' | 'text' | 'statistics';
+type InspectorTab = 'metadata' | 'fonts' | 'images';
 
 export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelProps) {
   const [currentTab, setCurrentTab] = useState<InspectorTab>('metadata');
@@ -60,16 +57,10 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
     switch (currentTab) {
       case 'metadata':
         return <MetadataPanel />;
-      case 'dimensions':
-        return <DimensionsPanel />;
       case 'fonts':
         return <FontsPanel />;
       case 'images':
         return <ImagesPanel />;
-      case 'text':
-        return <TextPanel />;
-      case 'statistics':
-        return <StatisticsPanel />;
       default:
         return null;
     }
@@ -127,11 +118,6 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
             aria-label="Metadata"
           />
           <Tab
-            icon={<Tooltip title="Dimensions"><DimensionsIcon size={18}  strokeWidth={1.75}/></Tooltip>}
-            value="dimensions"
-            aria-label="Dimensions"
-          />
-          <Tab
             icon={<Tooltip title="Fonts"><FontsIcon size={18}  strokeWidth={1.75}/></Tooltip>}
             value="fonts"
             aria-label="Fonts"
@@ -140,16 +126,6 @@ export default function PDFInspectorPanel({ open, onClose }: PDFInspectorPanelPr
             icon={<Tooltip title="Images"><ImageIcon size={18}  strokeWidth={1.75}/></Tooltip>}
             value="images"
             aria-label="Images"
-          />
-          <Tab
-            icon={<Tooltip title="Text"><TextIcon size={18}  strokeWidth={1.75}/></Tooltip>}
-            value="text"
-            aria-label="Text"
-          />
-          <Tab
-            icon={<Tooltip title="Statistics"><StatsIcon size={18}  strokeWidth={1.75}/></Tooltip>}
-            value="statistics"
-            aria-label="Statistics"
           />
         </Tabs>
       </Box>
