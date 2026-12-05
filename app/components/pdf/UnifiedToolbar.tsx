@@ -46,6 +46,7 @@ import {
 import { useState, useRef } from 'react';
 import { useAnnotations } from '../../context/AnnotationContext';
 import { usePDFEditor } from '../../context/PDFEditorContext';
+import { dataUrlToBytes } from '../../lib/annotation-export';
 import { usePDF } from '../../context/PDFContext';
 import { AnnotationType, AnnotationColor, ANNOTATION_COLORS } from '../../types/annotation.types';
 import { PDFViewMode } from '../../hooks/usePDFViewMode';
@@ -111,6 +112,7 @@ export default function UnifiedToolbar({
     selectedAnnotationId,
     deleteAnnotation: deleteAnnot,
     exportAnnotations,
+    annotations,
   } = useAnnotations();
 
   // Editor context
@@ -122,8 +124,8 @@ export default function UnifiedToolbar({
     undoDeletePage,
     rotatePage,
     insertImage,
-    insertSignature,
     exportPDF,
+    setPendingPlacement,
   } = usePDFEditor();
 
   const [isExporting, setIsExporting] = useState(false);
@@ -202,15 +204,8 @@ export default function UnifiedToolbar({
       const imageData = new Uint8Array(arrayBuffer);
       const imageType = file.type === 'image/png' ? 'png' : 'jpg';
 
-      insertImage({
-        pageNumber: currentPage,
-        imageData,
-        imageType,
-        x: 100,
-        y: 100,
-        width: 200,
-        height: 200,
-      });
+      // Size is fixed for now; the user clicks the page to choose the position.
+      setPendingPlacement({ kind: 'image', bytes: imageData, imageType, width: 200, height: 200 });
     };
     reader.readAsArrayBuffer(file);
 
@@ -227,11 +222,11 @@ export default function UnifiedToolbar({
     reader.onload = (event) => {
       const dataUrl = event.target?.result as string;
 
-      insertSignature({
-        pageNumber: currentPage,
-        signatureData: dataUrl,
-        x: 400,
-        y: 50,
+      setPendingPlacement({
+        kind: 'signature',
+        bytes: dataUrlToBytes(dataUrl),
+        dataUrl,
+        imageType: 'png',
         width: 150,
         height: 50,
       });
@@ -253,7 +248,7 @@ export default function UnifiedToolbar({
     try {
       const arrayBuffer = await pdfDocument.file.arrayBuffer();
       const originalBytes = new Uint8Array(arrayBuffer);
-      const modifiedBytes = await exportPDF(originalBytes);
+      const modifiedBytes = await exportPDF(originalBytes, annotations);
 
       const blob = createPDFBlob(modifiedBytes);
       const url = URL.createObjectURL(blob);
@@ -619,7 +614,7 @@ export default function UnifiedToolbar({
             <IconButton
               size="small"
               onClick={handleExportPDF}
-              disabled={isExporting || !hasUnsavedChanges}
+              disabled={isExporting || (!hasUnsavedChanges && annotations.length === 0)}
               aria-label={isExporting ? 'Exporting PDF' : 'Export PDF'}
             >
               <SaveAlt fontSize="small" />

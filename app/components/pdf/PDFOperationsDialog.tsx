@@ -32,6 +32,7 @@ import {
 } from '@mui/material';
 import { usePDF } from '../../context/PDFContext';
 import { usePDFEditor } from '../../context/PDFEditorContext';
+import { useAnnotations } from "../../context/AnnotationContext";
 import type { PDFCompressionProfile } from '../../lib/pdf-api';
 import { compressPDFWithAPI } from '../../lib/pdf-api';
 import {
@@ -89,6 +90,7 @@ export default function PDFOperationsDialog({
 }: PDFOperationsDialogProps) {
   const { document } = usePDF();
   const { exportPDF, hasUnsavedChanges } = usePDFEditor();
+  const { annotations } = useAnnotations();
   const [activeOperation, setActiveOperation] = useState<PDFOperation>('merge');
   const [additionalFiles, setAdditionalFiles] = useState<File[]>([]);
   const [pageRanges, setPageRanges] = useState('');
@@ -108,10 +110,10 @@ export default function PDFOperationsDialog({
       throw new Error('No PDF is open in the editor.');
     }
 
-    if (!hasUnsavedChanges) return document.file;
+    if (!hasUnsavedChanges && annotations.length === 0) return document.file;
 
     const originalBytes = new Uint8Array(await document.file.arrayBuffer());
-    const editedBytes = await exportPDF(originalBytes);
+    const editedBytes = await exportPDF(originalBytes, annotations);
     const editedBlob = createPDFBlob(editedBytes);
     return new File([editedBlob], document.file.name, { type: 'application/pdf' });
   };

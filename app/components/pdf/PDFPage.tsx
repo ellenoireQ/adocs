@@ -32,7 +32,8 @@ export default function PDFPage({
   const [pageSize, setPageSize] = useState<{ width: number; height: number } | null>(null);
 
   // Combine viewer rotation with editor rotation
-  const totalRotation = rotation + editorRotation;
+  const totalRotation = (rotation + editorRotation) % 360;
+  // pdf.js viewport rotation is absolute: add the page native /Rotate
 
   useEffect(() => {
     let isMounted = true;
@@ -54,7 +55,7 @@ export default function PDFPage({
         }
 
         // Calculate viewport with scale and rotation
-        const viewport = page.getViewport({ scale, rotation: totalRotation });
+        const viewport = page.getViewport({ scale, rotation: (page.rotate + totalRotation) % 360 });
 
         // Store page size for annotation layer
         setPageSize({

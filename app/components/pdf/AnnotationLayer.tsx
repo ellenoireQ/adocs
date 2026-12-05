@@ -3,6 +3,7 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
 import { Box } from '@mui/material';
 import { useAnnotations } from '../../context/AnnotationContext';
+import { usePDFEditor } from '../../context/PDFEditorContext';
 import {
   Annotation,
   Point,
@@ -42,9 +43,28 @@ export default function AnnotationLayer({
     addAnnotation,
     selectedAnnotationId,
     selectAnnotation,
+    updateAnnotation,
   } = useAnnotations();
+  const { pendingPlacement, setPendingPlacement, insertImage, insertSignature } = usePDFEditor();
 
   const annotations = getAnnotationsByPage(pageNumber);
+
+  // Topmost annotation whose box contains the point (page points, top-left origin)
+  const hitTest = (p: Point): Annotation | null => {
+    const pad = 6;
+    for (let i = annotations.length - 1; i >= 0; i--) {
+      const b = boundsOf(annotations[i]);
+      if (p.x >= b.x - pad && p.x <= b.x + b.width + pad && p.y >= b.y - pad && p.y <= b.y + b.height + pad) {
+        return annotations[i];
+      }
+    }
+    return null;
+  };
+
+  const canvasPoint = (e: React.MouseEvent<HTMLCanvasElement>): Point => {
+    const rect = canvasRef.current!.getBoundingClientRect();
+    return screenToPDF(e.clientX - rect.left, e.clientY - rect.top);
+  };
 
   // Convert screen coordinates to PDF coordinates
   const screenToPDF = useCallback(
@@ -73,6 +93,18 @@ export default function AnnotationLayer({
       drawAnnotation(ctx, annotation, scale);
     });
 
+    // Outline the selected annotation
+    const selected = annotations.find((a) => a.id === selectedAnnotationId);
+    if (selected) {
+      const b = boundsOf(selected);
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#1976d2';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(b.x * scale - 3, b.y * scale - 3, b.width * scale + 6, b.height * scale + 6);
+      ctx.restore();
+    }
+
     // Draw current drawing in progress
     if (isDrawing && currentTool.type) {
       ctx.strokeStyle = ANNOTATION_COLORS[currentTool.color];
@@ -92,19 +124,32 @@ export default function AnnotationLayer({
         drawPreview(ctx, currentTool.type, startPoint, endPoint, scale, currentTool);
       }
     }
-  }, [annotations, scale, isDrawing, currentPoints, currentTool, startPoint]);
+  }, [annotations, scale, isDrawing, currentPoints, currentTool, startPoint, selectedAnnotationId]);
 
   // Mouse event handlers
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!currentTool.type) return;
+    if (!canvasRef.current) return;
+    const pdfPoint = canvasPoint(e);
 
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    // Click-to-place insert: the clicked point becomes the image's top-left corner
+    if (pendingPlacement) {
+      const { width, height } = pendingPlacement;
+      const x = pdfPoint.x;
+      const y = pageHeight - pdfPoint.y - height;
+      if (pendingPlacement.kind === 'image') {
+        insertImage({ pageNumber, imageData: pendingPlacement.bytes, imageType: pendingPlacement.imageType, x, y, width, height });
+      } else {
+        insertSignature({ pageNumber, signatureData: pendingPlacement.dataUrl ?? '', x, y, width, height });
+      }
+      setPendingPlacement(null);
+      return;
+    }
 
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const pdfPoint = screenToPDF(x, y);
+    // Select mode: pick the annotation under the cursor
+    if (!currentTool.type) {
+      selectAnnotation(hitTest(pdfPoint)?.id ?? null);
+      return;
+    }
 
     setIsDrawing(true);
     setStartPoint(pdfPoint);
@@ -194,17 +239,30 @@ export default function AnnotationLayer({
         } as ArrowAnnotation;
         break;
 
-      case 'text':
+      case 'highlight':
+      case 'underline':
+      case 'strikethrough':
+        newAnnotation = {
+          ...baseAnnotation,
+          type: currentTool.type,
+          rects: [normalizedRect(startPoint, endPoint)],
+        } as TextMarkupAnnotation;
+        break;
+
+      case 'text': {
+        const content = window.prompt('Isi catatan:', '');
+        if (!content) break;
         newAnnotation = {
           ...baseAnnotation,
           type: 'text',
           position: startPoint,
-          content: 'New note',
+          content,
           fontSize: currentTool.fontSize,
           width: DEFAULT_ANNOTATION_SETTINGS.textAnnotationWidth,
           height: DEFAULT_ANNOTATION_SETTINGS.textAnnotationHeight,
         } as TextAnnotation;
         break;
+      }
     }
 
     if (newAnnotation) {
@@ -225,8 +283,8 @@ export default function AnnotationLayer({
         left: 0,
         width: pageWidth * scale,
         height: pageHeight * scale,
-        pointerEvents: currentTool.type ? 'auto' : 'none',
-        cursor: currentTool.type ? 'crosshair' : 'default',
+        pointerEvents: 'auto',
+        cursor: currentTool.type || pendingPlacement ? 'crosshair' : 'default',
       }}
     >
       <canvas
@@ -237,6 +295,13 @@ export default function AnnotationLayer({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onDoubleClick={(e) => {
+          const hit = hitTest(canvasPoint(e));
+          if (hit && hit.type === 'text') {
+            const next = window.prompt('Edit catatan:', hit.content);
+            if (next !== null) updateAnnotation(hit.id, { content: next } as Partial<Annotation>);
+          }
+        }}
         style={{
           position: 'absolute',
           top: 0,
@@ -245,6 +310,47 @@ export default function AnnotationLayer({
       />
     </Box>
   );
+}
+
+function normalizedRect(a: Point, b: Point): Rect {
+  return {
+    x: Math.min(a.x, b.x),
+    y: Math.min(a.y, b.y),
+    width: Math.abs(b.x - a.x),
+    height: Math.abs(b.y - a.y),
+  };
+}
+
+// Bounding box of any annotation, in page points (top-left origin)
+function boundsOf(annotation: Annotation): Rect {
+  let pts: Point[];
+  switch (annotation.type) {
+    case 'highlight':
+    case 'underline':
+    case 'strikethrough':
+      pts = annotation.rects.flatMap((r) => [r, { x: r.x + r.width, y: r.y + r.height }]);
+      break;
+    case 'freehand':
+      pts = annotation.points;
+      break;
+    case 'rectangle':
+    case 'circle':
+      pts = [annotation.rect, { x: annotation.rect.x + annotation.rect.width, y: annotation.rect.y + annotation.rect.height }];
+      break;
+    case 'arrow':
+      pts = [annotation.start, annotation.end];
+      break;
+    case 'text':
+      pts = [annotation.position, { x: annotation.position.x + (annotation.width ?? 200), y: annotation.position.y + (annotation.height ?? 100) }];
+      break;
+    default:
+      pts = [];
+  }
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  const x = Math.min(...xs, 0);
+  const y = Math.min(...ys, 0);
+  return { x, y, width: Math.max(...xs, 0) - x, height: Math.max(...ys, 0) - y };
 }
 
 // Helper function to draw an annotation

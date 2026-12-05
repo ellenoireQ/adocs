@@ -1,21 +1,42 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
-import { PDFDocument, degrees, rgb } from 'pdf-lib';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import { PDFDocument, StandardFonts, degrees } from 'pdf-lib';
 import {
-  PageOperation,
-  PageInfo,
   ImageInsert,
   SignatureInsert,
   PageReorder,
   PDFEditState,
-  ROTATION_INCREMENT,
 } from '../types/editor.types';
+import type { Annotation } from '../types/annotation.types';
+import { drawAnnotationsOnPage, dataUrlToBytes } from '../lib/annotation-export';
+import { usePDF } from './PDFContext';
+
+/** A click-to-place insert waiting for the user to pick a spot on a page. */
+export interface PendingPlacement {
+  kind: 'image' | 'signature';
+  bytes: Uint8Array;
+  dataUrl?: string; // required for signatures
+  imageType: 'png' | 'jpg';
+  width: number;
+  height: number;
+}
+
+const EMPTY_EDIT_STATE: PDFEditState = {
+  operations: [],
+  deletedPages: new Set(),
+  rotatedPages: new Map(),
+  reorderedPages: [],
+  insertedImages: [],
+  insertedSignatures: [],
+};
 
 interface PDFEditorContextType {
   // Edit state
   editState: PDFEditState;
   hasUnsavedChanges: boolean;
+  pendingPlacement: PendingPlacement | null;
+  setPendingPlacement: (placement: PendingPlacement | null) => void;
 
   // Page operations
   deletePage: (pageNumber: number) => void;
@@ -27,8 +48,8 @@ interface PDFEditorContextType {
   insertImage: (insert: ImageInsert) => void;
   insertSignature: (insert: SignatureInsert) => void;
 
-  // Export
-  exportPDF: (originalPdfBytes: Uint8Array) => Promise<Uint8Array>;
+  // Export (burns annotations into the PDF)
+  exportPDF: (originalPdfBytes: Uint8Array, annotations?: Annotation[]) => Promise<Uint8Array>;
 
   // Reset
   clearEdits: () => void;
@@ -37,20 +58,23 @@ interface PDFEditorContextType {
 const PDFEditorContext = createContext<PDFEditorContextType | undefined>(undefined);
 
 export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
-  const [editState, setEditState] = useState<PDFEditState>({
-    operations: [],
-    deletedPages: new Set(),
-    rotatedPages: new Map(),
-    reorderedPages: [],
-    insertedImages: [],
-    insertedSignatures: [],
-  });
+  const { document } = usePDF();
+  const [editState, setEditState] = useState<PDFEditState>(EMPTY_EDIT_STATE);
+  const [pendingPlacement, setPendingPlacement] = useState<PendingPlacement | null>(null);
+
+  // Edits belong to one document; reset when a new file is loaded.
+  useEffect(() => {
+    setEditState(EMPTY_EDIT_STATE);
+    setPendingPlacement(null);
+  }, [document]);
 
   const hasUnsavedChanges = useMemo(() => {
+    const reordered = editState.reorderedPages.some((p, i) => p !== i + 1);
     return (
       editState.operations.length > 0 ||
       editState.deletedPages.size > 0 ||
       editState.rotatedPages.size > 0 ||
+      reordered ||
       editState.insertedImages.length > 0 ||
       editState.insertedSignatures.length > 0
     );
@@ -64,10 +88,7 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
       return {
         ...prev,
         deletedPages: newDeleted,
-        operations: [
-          ...prev.operations,
-          { type: 'delete', pageNumber },
-        ],
+        operations: [...prev.operations, { type: 'delete', pageNumber }],
       };
     });
   }, []);
@@ -87,13 +108,13 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  // Rotate page
+  // Rotate page (editor rotation is additive to the page's own /Rotate)
   const rotatePage = useCallback((pageNumber: number, rotation: number) => {
     setEditState((prev) => {
       const newRotated = new Map(prev.rotatedPages);
       const currentRotation = newRotated.get(pageNumber) || 0;
-      const newRotation = (currentRotation + rotation) % 360;
-      
+      const newRotation = (((currentRotation + rotation) % 360) + 360) % 360;
+
       if (newRotation === 0) {
         newRotated.delete(pageNumber);
       } else {
@@ -103,154 +124,116 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
       return {
         ...prev,
         rotatedPages: newRotated,
-        operations: [
-          ...prev.operations,
-          { type: 'rotate', pageNumber, data: { rotation } },
-        ],
+        operations: [...prev.operations, { type: 'rotate', pageNumber, data: { rotation } }],
       };
     });
   }, []);
 
-  // Reorder pages
+  // Reorder pages (indices are positions in the full order, deleted pages included)
   const reorderPages = useCallback((reorder: PageReorder, totalPages: number) => {
     setEditState((prev) => {
-      // Initialize with original order if not set
-      let currentOrder = prev.reorderedPages.length > 0 
-        ? [...prev.reorderedPages] 
+      const currentOrder = prev.reorderedPages.length > 0
+        ? [...prev.reorderedPages]
         : Array.from({ length: totalPages }, (_, i) => i + 1);
 
-      // Move page from fromIndex to toIndex
       const [movedPage] = currentOrder.splice(reorder.fromIndex, 1);
       currentOrder.splice(reorder.toIndex, 0, movedPage);
 
       return {
         ...prev,
         reorderedPages: currentOrder,
-        operations: [
-          ...prev.operations,
-          { type: 'move', pageNumber: reorder.fromIndex, data: reorder },
-        ],
+        operations: [...prev.operations, { type: 'move', pageNumber: reorder.fromIndex, data: reorder }],
       };
     });
   }, []);
 
-  // Insert image
+  // Insert image (pageNumber is the ORIGINAL PDF page number)
   const insertImage = useCallback((insert: ImageInsert) => {
     setEditState((prev) => ({
       ...prev,
       insertedImages: [...prev.insertedImages, insert],
-      operations: [
-        ...prev.operations,
-        { type: 'insert-image', pageNumber: insert.pageNumber, data: insert },
-      ],
+      operations: [...prev.operations, { type: 'insert-image', pageNumber: insert.pageNumber, data: insert }],
     }));
   }, []);
 
-  // Insert signature
+  // Insert signature (pageNumber is the ORIGINAL PDF page number)
   const insertSignature = useCallback((insert: SignatureInsert) => {
     setEditState((prev) => ({
       ...prev,
       insertedSignatures: [...prev.insertedSignatures, insert],
-      operations: [
-        ...prev.operations,
-        { type: 'insert-signature', pageNumber: insert.pageNumber, data: insert },
-      ],
+      operations: [...prev.operations, { type: 'insert-signature', pageNumber: insert.pageNumber, data: insert }],
     }));
   }, []);
 
-  // Export PDF with all modifications
+  // Export: draw annotations/inserts on original pages, set rotation, then
+  // build the final document in the edited page order (deletions removed).
   const exportPDF = useCallback(
-    async (originalPdfBytes: Uint8Array): Promise<Uint8Array> => {
-      const pdfDoc = await PDFDocument.load(originalPdfBytes);
-      const pages = pdfDoc.getPages();
+    async (originalPdfBytes: Uint8Array, annotations: Annotation[] = []): Promise<Uint8Array> => {
+      const srcDoc = await PDFDocument.load(originalPdfBytes);
+      const font = await srcDoc.embedFont(StandardFonts.Helvetica);
+      const srcPages = srcDoc.getPages();
 
-      // Apply rotations
-      editState.rotatedPages.forEach((rotation, pageNumber) => {
-        const pageIndex = pageNumber - 1;
-        if (pageIndex >= 0 && pageIndex < pages.length) {
-          const page = pages[pageIndex];
-          page.setRotation(degrees(rotation));
+      for (let i = 0; i < srcPages.length; i++) {
+        const pageNumber = i + 1;
+        const page = srcPages[i];
+
+        // copyPages does not resolve inherited attributes, so set them explicitly.
+        const box = page.getMediaBox();
+        page.setMediaBox(box.x, box.y, box.width, box.height);
+        const delta = editState.rotatedPages.get(pageNumber) || 0;
+        const base = page.getRotation().angle;
+        page.setRotation(degrees((((base + delta) % 360) + 360) % 360));
+
+        drawAnnotationsOnPage(
+          page,
+          annotations.filter((a) => a.pageNumber === pageNumber),
+          font,
+          page.getMediaBox().height,
+        );
+
+        for (const img of editState.insertedImages) {
+          if (img.pageNumber !== pageNumber) continue;
+          const embedded = img.imageType === 'png'
+            ? await srcDoc.embedPng(img.imageData)
+            : await srcDoc.embedJpg(img.imageData);
+          page.drawImage(embedded, { x: img.x, y: img.y, width: img.width, height: img.height });
         }
-      });
 
-      // Apply page deletions (in reverse to maintain indices)
-      const deletedArray = Array.from(editState.deletedPages).sort((a, b) => b - a);
-      deletedArray.forEach((pageNumber) => {
-        const pageIndex = pageNumber - 1;
-        if (pageIndex >= 0 && pageIndex < pages.length) {
-          pdfDoc.removePage(pageIndex);
-        }
-      });
-
-      // Insert images
-      for (const imgInsert of editState.insertedImages) {
-        const pageIndex = imgInsert.pageNumber - 1;
-        if (pageIndex >= 0 && pageIndex < pdfDoc.getPageCount()) {
-          const page = pdfDoc.getPage(pageIndex);
-          
-          let image;
-          if (imgInsert.imageType === 'png') {
-            image = await pdfDoc.embedPng(imgInsert.imageData);
-          } else {
-            image = await pdfDoc.embedJpg(imgInsert.imageData);
-          }
-
-          page.drawImage(image, {
-            x: imgInsert.x,
-            y: imgInsert.y,
-            width: imgInsert.width,
-            height: imgInsert.height,
-          });
+        for (const sig of editState.insertedSignatures) {
+          if (sig.pageNumber !== pageNumber) continue;
+          const embedded = await srcDoc.embedPng(dataUrlToBytes(sig.signatureData));
+          page.drawImage(embedded, { x: sig.x, y: sig.y, width: sig.width, height: sig.height });
         }
       }
 
-      // Insert signatures (as images)
-      for (const sigInsert of editState.insertedSignatures) {
-        const pageIndex = sigInsert.pageNumber - 1;
-        if (pageIndex >= 0 && pageIndex < pdfDoc.getPageCount()) {
-          const page = pdfDoc.getPage(pageIndex);
-          
-          // Convert base64 to Uint8Array
-          const base64Data = sigInsert.signatureData.split(',')[1];
-          const binaryString = atob(base64Data);
-          const bytes = new Uint8Array(binaryString.length);
-          for (let i = 0; i < binaryString.length; i++) {
-            bytes[i] = binaryString.charCodeAt(i);
-          }
+      const baseOrder = editState.reorderedPages.length > 0
+        ? editState.reorderedPages
+        : srcPages.map((_, i) => i + 1);
+      const finalOrder = baseOrder.filter(
+        (p) => !editState.deletedPages.has(p) && p >= 1 && p <= srcPages.length,
+      );
 
-          const image = await pdfDoc.embedPng(bytes);
-          page.drawImage(image, {
-            x: sigInsert.x,
-            y: sigInsert.y,
-            width: sigInsert.width,
-            height: sigInsert.height,
-          });
-        }
-      }
+      const outDoc = await PDFDocument.create();
+      const copied = await outDoc.copyPages(srcDoc, finalOrder.map((p) => p - 1));
+      copied.forEach((p) => outDoc.addPage(p));
 
-      // Save and return
-      const pdfBytes = await pdfDoc.save();
-      return pdfBytes;
+      return outDoc.save();
     },
     [editState]
   );
 
   // Clear all edits
   const clearEdits = useCallback(() => {
-    setEditState({
-      operations: [],
-      deletedPages: new Set(),
-      rotatedPages: new Map(),
-      reorderedPages: [],
-      insertedImages: [],
-      insertedSignatures: [],
-    });
+    setEditState(EMPTY_EDIT_STATE);
+    setPendingPlacement(null);
   }, []);
 
   const value = useMemo(
     () => ({
       editState,
       hasUnsavedChanges,
+      pendingPlacement,
+      setPendingPlacement,
       deletePage,
       undoDeletePage,
       rotatePage,
@@ -263,6 +246,7 @@ export function PDFEditorProvider({ children }: { children: React.ReactNode }) {
     [
       editState,
       hasUnsavedChanges,
+      pendingPlacement,
       deletePage,
       undoDeletePage,
       rotatePage,
