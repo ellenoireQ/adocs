@@ -1,8 +1,10 @@
 'use client';
 
-import { Dialog, DialogContent, DialogTitle } from '@mui/material';
+import { Box, Dialog, DialogContent, DialogTitle, IconButton } from '@mui/material';
+import { X } from 'lucide-react';
 
 import ToolWorkspace from '../tools/ToolWorkspace';
+import { useI18n } from '../../lib/i18n/I18nProvider';
 import { getToolBySlug } from '../../lib/tool-catalog';
 
 interface PDFToolsDialogProps {
@@ -14,15 +16,33 @@ interface PDFToolsDialogProps {
 }
 
 export default function PDFToolsDialog({ slug, onClose, file }: PDFToolsDialogProps) {
+  const { t } = useI18n();
   const selected = slug ? getToolBySlug(slug) : undefined;
 
   return (
     <Dialog open={Boolean(selected)} onClose={onClose} maxWidth="md" fullWidth>
       {selected && (
         <>
-          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <selected.icon size={24} strokeWidth={1.75} aria-hidden="true" />
-            {selected.title}
+          <DialogTitle
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 2,
+              py: 1.5,
+              pl: 3,
+              pr: 1.5,
+              borderBottom: 1,
+              borderColor: 'divider',
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+              <selected.icon size={24} strokeWidth={1.75} aria-hidden="true" />
+              {selected.title}
+            </Box>
+            <IconButton onClick={onClose} aria-label={t('tools.close')}>
+              <X size={20} strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
           </DialogTitle>
           <DialogContent>
             <ToolWorkspace key={selected.slug} slug={selected.slug} embedded initialFile={file} />
