@@ -19,12 +19,6 @@ const navigation = [
 
 const tools = [
   {
-    title: 'Edit, merge, split, or compress PDFs',
-    description: 'Open the editor to annotate, combine files, extract page ranges, or reduce file size.',
-    href: '/editor',
-    icon: DescriptionOutlined,
-  },
-  {
     title: 'Inspect a PDF',
     description: 'Review metadata, page dimensions, fonts, and document content.',
     href: '/inspect',
