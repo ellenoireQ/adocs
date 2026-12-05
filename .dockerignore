@@ -1,0 +1,9 @@
+.git
+.next
+node_modules
+apps
+app/.venv
+docs
+.agents
+tsconfig.tsbuildinfo
+.env*
