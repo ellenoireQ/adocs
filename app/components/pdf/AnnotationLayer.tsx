@@ -15,6 +15,7 @@ import { getBrushRender } from '../../lib/brush';
 import { usePDFEditor } from '../../context/PDFEditorContext';
 import {
   Annotation,
+  AnnotationTool,
   BrushStyle,
   Point,
   Rect,
@@ -122,14 +123,20 @@ export default function AnnotationLayer({
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      if (currentTool.type === 'freehand' && currentPoints.length > 1) {
-        strokeFreehand(ctx, currentPoints, scale, currentTool.lineWidth, currentTool.brush, ANNOTATION_COLORS[currentTool.color]);
-      } else if (startPoint && currentPoints.length > 0) {
-        const endPoint = currentPoints[currentPoints.length - 1];
-        drawPreview(ctx, currentTool.type, startPoint, endPoint, scale, currentTool);
+      // Ghost preview: same renderer as the committed annotation, drawn translucent.
+      const endPoint = currentPoints[currentPoints.length - 1];
+      const draft =
+        startPoint && endPoint
+          ? buildDraftAnnotation(currentTool, pageNumber, startPoint, endPoint, currentPoints)
+          : null;
+      if (draft) {
+        ctx.save();
+        ctx.globalAlpha = 0.6;
+        drawAnnotation(ctx, draft, scale);
+        ctx.restore();
       }
     }
-  }, [annotations, scale, rotation, pageWidth, pageHeight, isDrawing, currentPoints, currentTool, startPoint, selectedAnnotationId]);
+  }, [annotations, scale, rotation, pageWidth, pageHeight, isDrawing, currentPoints, currentTool, startPoint, selectedAnnotationId, pageNumber]);
 
   const closeNote = () => {
     setNoteDraft(null);
@@ -219,59 +226,11 @@ export default function AnnotationLayer({
     };
 
     let newAnnotation: Annotation | null = null;
+    if (currentTool.type !== 'text') {
+      newAnnotation = buildDraftAnnotation(currentTool, pageNumber, startPoint, endPoint, currentPoints);
+    }
 
     switch (currentTool.type) {
-      case 'freehand':
-        if (currentPoints.length > 1) {
-          newAnnotation = {
-            ...baseAnnotation,
-            type: 'freehand',
-            points: currentPoints,
-            lineWidth: currentTool.lineWidth,
-            brush: currentTool.brush,
-          } as FreehandAnnotation;
-        }
-        break;
-
-      case 'rectangle':
-      case 'circle':
-        {
-          const rect: Rect = {
-            x: Math.min(startPoint.x, endPoint.x),
-            y: Math.min(startPoint.y, endPoint.y),
-            width: Math.abs(endPoint.x - startPoint.x),
-            height: Math.abs(endPoint.y - startPoint.y),
-          };
-          newAnnotation = {
-            ...baseAnnotation,
-            type: currentTool.type,
-            rect,
-            filled: false,
-            lineWidth: currentTool.lineWidth,
-          } as ShapeAnnotation;
-        }
-        break;
-
-      case 'arrow':
-        newAnnotation = {
-          ...baseAnnotation,
-          type: 'arrow',
-          start: startPoint,
-          end: endPoint,
-          lineWidth: currentTool.lineWidth,
-        } as ArrowAnnotation;
-        break;
-
-      case 'highlight':
-      case 'underline':
-      case 'strikethrough':
-        newAnnotation = {
-          ...baseAnnotation,
-          type: currentTool.type,
-          rects: [normalizedRect(startPoint, endPoint)],
-        } as TextMarkupAnnotation;
-        break;
-
       case 'text': {
         setNoteText('');
         setNoteDraft({
@@ -668,42 +627,43 @@ function drawTextNote(
   });
 }
 
-// Helper function to draw preview while drawing
-function drawPreview(
-  ctx: CanvasRenderingContext2D,
-  type: string,
+/** Builds the annotation for the current drag; used for both the preview and the committed result. */
+function buildDraftAnnotation(
+  tool: AnnotationTool,
+  pageNumber: number,
   start: Point,
   end: Point,
-  scale: number,
-  tool: any
-) {
-  const startX = start.x * scale;
-  const startY = start.y * scale;
-  const endX = end.x * scale;
-  const endY = end.y * scale;
+  points: Point[]
+): Annotation | null {
+  const now = Date.now();
+  const base = { id: `ann-${now}`, pageNumber, color: tool.color, createdAt: now, updatedAt: now };
 
-  switch (type) {
+  switch (tool.type) {
+    case 'freehand':
+      return points.length > 1
+        ? ({ ...base, type: 'freehand', points, lineWidth: tool.lineWidth, brush: tool.brush } as FreehandAnnotation)
+        : null;
     case 'rectangle':
-      ctx.strokeRect(startX, startY, endX - startX, endY - startY);
-      break;
-
     case 'circle':
-      {
-        const radiusX = Math.abs(endX - startX) / 2;
-        const radiusY = Math.abs(endY - startY) / 2;
-        const centerX = startX + (endX - startX) / 2;
-        const centerY = startY + (endY - startY) / 2;
-        ctx.beginPath();
-        ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, 2 * Math.PI);
-        ctx.stroke();
-      }
-      break;
-
+      return {
+        ...base,
+        type: tool.type,
+        rect: {
+          x: Math.min(start.x, end.x),
+          y: Math.min(start.y, end.y),
+          width: Math.abs(end.x - start.x),
+          height: Math.abs(end.y - start.y),
+        },
+        filled: false,
+        lineWidth: tool.lineWidth,
+      } as ShapeAnnotation;
     case 'arrow':
-      ctx.beginPath();
-      ctx.moveTo(startX, startY);
-      ctx.lineTo(endX, endY);
-      ctx.stroke();
-      break;
+      return { ...base, type: 'arrow', start, end, lineWidth: tool.lineWidth } as ArrowAnnotation;
+    case 'highlight':
+    case 'underline':
+    case 'strikethrough':
+      return { ...base, type: tool.type, rects: [normalizedRect(start, end)] } as TextMarkupAnnotation;
+    default:
+      return null;
   }
 }
