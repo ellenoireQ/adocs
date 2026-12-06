@@ -37,7 +37,7 @@ export interface PDFOutlineNode {
   bold?: boolean;
   italic?: boolean;
   color?: Uint8ClampedArray;
-  dest: string | any[] | null;
+  dest: string | unknown[] | null;
   url?: string | null;
   items: PDFOutlineNode[];
 }

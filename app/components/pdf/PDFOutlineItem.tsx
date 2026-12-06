@@ -14,7 +14,7 @@ import { ChevronUp as ExpandLess, ChevronDown as ExpandMore, ChevronRight } from
 interface PDFOutlineItemProps {
   node: PDFOutlineNode;
   level: number;
-  onNavigate: (dest: string | any[] | null) => Promise<void>;
+  onNavigate: (dest: string | unknown[] | null) => Promise<void>;
 }
 
 export default function PDFOutlineItem({ node, level, onNavigate }: PDFOutlineItemProps) {

@@ -171,7 +171,7 @@ export default function ImagesPanel() {
         </Paper>
       ) : !isLoading && images.length === 0 ? (
         <Alert severity="info">
-          Click "Extract Images" to analyze images in the document
+          Click &quot;Extract Images&quot; to analyze images in the document
         </Alert>
       ) : !isLoading ? (
         <Alert severity="info">No images found on selected page(s)</Alert>

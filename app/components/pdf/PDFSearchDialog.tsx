@@ -41,11 +41,19 @@ export default function PDFSearchDialog({ open, onClose }: PDFSearchDialogProps)
   } = usePDFSearch(document?.proxy || null);
 
   const [inputValue, setInputValue] = useState('');
+  const [prevOpen, setPrevOpen] = useState(open);
+
+  // Reset input when the dialog closes (state adjusted during render, not in an effect).
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) {
+      setInputValue('');
+    }
+  }
 
   useEffect(() => {
     if (!open) {
       clearSearch();
-      setInputValue('');
     }
   }, [open, clearSearch]);
 
@@ -163,7 +171,7 @@ export default function PDFSearchDialog({ open, onClose }: PDFSearchDialogProps)
                 </>
               ) : !isSearching ? (
                 <Typography variant="body2" color="text.secondary">
-                  No matches found for "{searchQuery}"
+                  No matches found for &quot;{searchQuery}&quot;
                 </Typography>
               ) : null}
             </Box>

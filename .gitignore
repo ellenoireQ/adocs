@@ -46,7 +46,11 @@ __pycache__/
 .venv/
 .pytest_cache/
 
-*.md
-!apps/api/README.md
-!PROGRESS.md
+README.md
+apps/api/README.md
+PROGRESS.md
+PERFORMANCE.md 
+
 .agents
+docs/
+data/

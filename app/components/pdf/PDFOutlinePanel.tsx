@@ -17,7 +17,7 @@ export default function PDFOutlinePanel() {
     document?.proxy || null
   );
 
-  const handleNavigate = async (dest: string | any[] | null) => {
+  const handleNavigate = async (dest: string | unknown[] | null) => {
     if (!dest) return;
     
     const pageNumber = await getDestinationPage(dest);

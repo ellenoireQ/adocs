@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, memo } from 'react';
 import { Box, Paper, Typography, CircularProgress } from '@mui/material';
-import type { PDFPageProxy } from 'pdfjs-dist';
+import type { PDFPageProxy, RenderTask } from 'pdfjs-dist';
+
+type RenderParameters = Parameters<PDFPageProxy['render']>[0];
 import type { PDFDocument } from '../../types/pdf.types';
 
 interface PDFThumbnailProps {
@@ -28,7 +30,7 @@ function PDFThumbnail({
 
   useEffect(() => {
     let isCancelled = false;
-    let renderTask: any = null;
+    let renderTask: RenderTask | null = null;
 
     const renderThumbnail = async () => {
       if (!canvasRef.current) return;
@@ -76,7 +78,7 @@ function PDFThumbnail({
           intent: 'thumbnail', // Hint to PDF.js for optimization
         };
 
-        renderTask = page.render(renderContext as any);
+        renderTask = page.render(renderContext as RenderParameters);
         await renderTask.promise;
 
         if (!isCancelled) {
@@ -88,8 +90,8 @@ function PDFThumbnail({
         }
 
         page.cleanup();
-      } catch (err: any) {
-        if (!isCancelled && err?.name !== 'RenderingCancelledException') {
+      } catch (err: unknown) {
+        if (!isCancelled && (err as { name?: string })?.name !== 'RenderingCancelledException') {
           console.error(`Failed to render thumbnail for page ${pageNumber}:`, err);
           setError('Render failed');
           setIsLoading(false);

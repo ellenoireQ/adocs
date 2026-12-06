@@ -11,9 +11,6 @@ export function usePDFOutline(documentProxy: PDFDocumentProxy | null) {
 
   useEffect(() => {
     if (!documentProxy) {
-      setOutline(null);
-      setIsLoading(false);
-      setError(null);
       return;
     }
 
@@ -55,12 +52,12 @@ export function usePDFOutline(documentProxy: PDFDocumentProxy | null) {
    * Navigate to a destination in the PDF
    * Returns the page number to navigate to, or null if unable to resolve
    */
-  const getDestinationPage = async (dest: string | any[] | null): Promise<number | null> => {
+  const getDestinationPage = async (dest: string | unknown[] | null): Promise<number | null> => {
     if (!documentProxy || !dest) return null;
 
     try {
       // If dest is a string, it's a named destination
-      let destination: any = dest;
+      let destination: unknown = dest;
       if (typeof dest === 'string') {
         destination = await documentProxy.getDestination(dest);
       }
@@ -85,11 +82,14 @@ export function usePDFOutline(documentProxy: PDFDocumentProxy | null) {
     }
   };
 
+  // Without a document there is no outline, loading, or error state.
+  const currentOutline = documentProxy ? outline : null;
+
   return {
-    outline,
-    isLoading,
-    error,
-    hasOutline: outline !== null && outline.length > 0,
+    outline: currentOutline,
+    isLoading: documentProxy ? isLoading : false,
+    error: documentProxy ? error : null,
+    hasOutline: currentOutline !== null && currentOutline.length > 0,
     getDestinationPage,
   };
 }

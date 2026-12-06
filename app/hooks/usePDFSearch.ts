@@ -36,11 +36,11 @@ export function usePDFSearch(documentProxy: PDFDocumentProxy | null) {
 
       for (let pageNum = 1; pageNum <= numPages; pageNum++) {
         const page = await documentProxy.getPage(pageNum);
-        const textContent: any = await page.getTextContent();
+        const textContent = await page.getTextContent();
         
         // Build full page text
         const pageText = textContent.items
-          .map((item: any) => item.str || '')
+          .map((item) => ('str' in item ? item.str : '') || '')
           .join(' ');
         
         const normalizedText = pageText.toLowerCase();

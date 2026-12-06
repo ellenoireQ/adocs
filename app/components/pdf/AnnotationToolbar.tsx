@@ -41,7 +41,7 @@ export default function AnnotationToolbar() {
     setAnnotationType(value);
   };
 
-  const handleColorChange = (event: any) => {
+  const handleColorChange = (event: { target: { value: string } }) => {
     setAnnotationColor(event.target.value as AnnotationColor);
   };
 
@@ -81,7 +81,7 @@ export default function AnnotationToolbar() {
         onChange={handleToolChange}
         size="small"
       >
-        <ToggleButton value={null as any}>
+        <ToggleButton value={null as unknown as string}>
           <Tooltip title="Select / Pan">
             <PanTool fontSize="small" />
           </Tooltip>

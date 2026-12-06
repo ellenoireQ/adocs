@@ -1,5 +1,8 @@
 'use client';
 
+// pdfjs proxies are typed loosely here: the inspector reads internal fields (e.g. pdfInfo) that the public types omit.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
 import type { 
   InspectorState, 
